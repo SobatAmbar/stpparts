@@ -173,6 +173,20 @@ nav#nav a{padding:10px 10px}
 .tw-scroll{max-height:calc(100vh - 70px);overflow:auto}
 .tw-scroll thead th{position:sticky;top:0;z-index:3;background:#f6f8fb;box-shadow:0 1px 0 var(--line)}
 th.ctr,td.ctr{text-align:center}
+/* v1.4: stok 0 / reorder, kartu KPI fleksibel, pemetaan kolom unggah master */
+.cards{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+tr.zero td{background:#fff7f6}tr.zero td:first-child{box-shadow:inset 3px 0 0 var(--rd)}
+.reo{margin-left:6px}
+.map{display:flex;flex-wrap:wrap;gap:8px 14px;margin-bottom:10px}.map label{margin:0}.map select,.map input{width:auto;display:block;min-width:140px}
+/* v1.5: pratinjau unggah, letak error, contoh format */
+.upfail{border-color:#f1b5ae;background:#fffafa}.upok{border-color:#b7e1c6;background:#f6fcf8}
+.upfail h4,.upok h4{margin:0 0 8px}.upfail>div{margin:3px 0}.upfail h4{color:var(--rd)}.upok h4{color:var(--gr)}
+.raw{margin-top:8px}.raw table{min-width:0;font-size:12px}.raw th,.raw td{padding:3px 7px;white-space:nowrap;border:1px solid var(--line)}
+.raw tbody th{background:#f6f8fb;color:var(--mute);font-weight:400;text-align:right}.raw tr.hl td{background:#fff6dc}.raw td.hlc{background:#fde2e1!important;box-shadow:inset 0 0 0 2px var(--rd);font-weight:700}.raw th.hl{background:#fde2e1}
+details.fmtd{margin-top:10px}details.fmtd>summary{cursor:pointer;color:var(--pri);font-weight:600;font-size:13px}details.fmtd .fmt{margin-top:8px}
+details.card>summary{cursor:pointer}.fmt code{background:#eef1f5;padding:1px 6px;border-radius:4px;margin-right:4px}
+#ver:hover{color:var(--pri);text-decoration:underline}
+@media screen and (max-width:1560px){nav#nav a{padding:10px 7px;font-size:13px}.navbar .user{gap:6px}.navbar .user .meta{font-size:11px}}
 </style>
 </head>
 <body>
@@ -184,6 +198,21 @@ th.ctr,td.ctr{text-align:center}
 <!-- OCR (Batch MSR dari screenshot): butuh internet saat dipakai. Fitur lain jalan tanpa OCR. -->
 <script async src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script>
+/* ===== VERSI APLIKASI: ubah di sini setiap ada update (dipakai di halaman login, footer, PDF, dan file backup) ===== */
+const APP_VERSION = '1.5', APP_DATE = '2026-11-26';
+const RIWAYAT = [
+  ['1.5', '2026-11-26', ['Setiap unggahan file menampilkan pratinjau hasil yang dibaca ulang dari server (jumlah baris dicocokkan dengan file).',
+    'Jika unggahan gagal: ditampilkan masalah, letak (baris/kolom/langkah), cara memperbaiki, isi file yang terbaca, dan contoh format file yang benar.',
+    'Contoh format & file contoh (.xlsx) bisa diunduh di setiap menu unggah.',
+    'Penggantian data Aging untuk tanggal yang sama: data lama dipulihkan otomatis bila penyimpanan gagal.',
+    'Sync Stok Accurate dan Restore tracker kini juga memakai pratinjau sebelum disimpan.',
+    'Nomor versi disamakan antara halaman login dan footer; klik nomor versi untuk melihat riwayat.']],
+  ['1.4', '2026-11-26', ['Part stok 0 tetap tampil dan ditandai Reorder; nilai persediaan hanya dari part yang ada stoknya.',
+    'Menu baru Penjualan: harga jual (pricelist), stok per gudang, HPP & margin, penjualan terakhir.',
+    'Unggah Master: Pricelist dan Kategori & Sub-Kategori.', 'Download PDF di Stok & Aging, Penjualan, dan Dashboard.',
+    'Cadangan Data: Backup Excel (.xlsx) dan Report PDF berkop surat.']],
+  ['1.3', '', ['Follow-up Tracker, Stok & Aging, Dashboard, Unggah Aging & Penjualan, Pengguna, Cadangan Data.']]];
+const VER_TXT = `STP Parts v${APP_VERSION}`;
 const SHELL = `
 <header class="top">
   <img class="logo" src="img/logo.jpg" alt="Logo STP">
@@ -217,7 +246,7 @@ const SHELL = `
   <div id="printArea"></div>
 </main>
 <main id="mn" hidden></main>
-<footer class="credit">STP Parts v1.3<br>PT Sejahtera Tridaya Prima<br>© 2026 Fadholi Ambar</footer>
+<footer class="credit"><a id="ver" title="Lihat riwayat versi" style="cursor:pointer">${VER_TXT}</a><br>PT Sejahtera Tridaya Prima<br>© 2026 Fadholi Ambar</footer>
 <dialog id="dlg">
   <div class="dh"><h2 id="dT"></h2><button onclick="dlg.close()" aria-label="Tutup">✕</button></div>
   <div class="db" id="dB"></div>
@@ -239,7 +268,7 @@ function cfgProblem(){
 }
 const CFG_ERR = cfgProblem();
 if (CFG_ERR) {
-  document.getElementById('app').innerHTML = '<div class="login" style="max-width:560px"><img src="img/logo.jpg" alt="Logo STP"><h2>STP Parts</h2><div class="meta" style="text-align:center">Versi 2.3</div><p style="margin-top:14px"><b>Aplikasi belum dikonfigurasi.</b></p><p>' + CFG_ERR + '</p><p class="meta">Cara memperbaiki: GitHub &rarr; folder <b>public</b> &rarr; <b>config.js</b> &rarr; ikon pensil &rarr; isi <code>url</code> dan <code>key</code> dari Supabase (Project Settings &rarr; API Keys / Data API) &rarr; Commit changes &rarr; tunggu 1&ndash;2 menit &rarr; Ctrl+F5.</p></div>';
+  document.getElementById('app').innerHTML = '<div class="login" style="max-width:560px"><img src="img/logo.jpg" alt="Logo STP"><h2>STP Parts</h2><div class="meta" style="text-align:center">' + VER_TXT + '</div><p style="margin-top:14px"><b>Aplikasi belum dikonfigurasi.</b></p><p>' + CFG_ERR + '</p><p class="meta">Cara memperbaiki: GitHub &rarr; folder <b>public</b> &rarr; <b>config.js</b> &rarr; ikon pensil &rarr; isi <code>url</code> dan <code>key</code> dari Supabase (Project Settings &rarr; API Keys / Data API) &rarr; Commit changes &rarr; tunggu 1&ndash;2 menit &rarr; Ctrl+F5.</p></div>';
   throw new Error('config.js bermasalah: ' + CFG_ERR.replace(/<[^>]+>/g, ''));
 }
 CFG.url = String(CFG.url).trim(); CFG.key = String(CFG.key).trim();
@@ -273,7 +302,7 @@ async function init(){
   session ? enter(session.user) : showLogin();
 }
 function showLogin(msg){
-  $$('#app').innerHTML = `<div class="login"><img src="img/logo.jpg" alt="Logo STP"><h2>STP Parts</h2><div class="meta" style="text-align:center">Masuk dengan akun yang diberikan admin</div><div class="meta" style="text-align:center;margin-top:2px">Versi 2.3</div>
+  $$('#app').innerHTML = `<div class="login"><img src="img/logo.jpg" alt="Logo STP"><h2>STP Parts</h2><div class="meta" style="text-align:center">Masuk dengan akun yang diberikan admin</div><div class="meta" style="text-align:center;margin-top:2px">${VER_TXT}</div>
   <label style="margin-top:12px">Email<input id="em" type="email" autocomplete="username"></label>
   <label style="margin-top:8px">Password<input id="pw" type="password" autocomplete="current-password"></label>
   <div style="margin-top:14px"><button class="p" id="go" style="width:100%">Masuk</button></div><div class="err" id="er">${escH(msg||'')}</div></div>`;
@@ -291,18 +320,21 @@ async function enter(user){
   $$('#app').innerHTML = SHELL;
   $$('#who').innerHTML = `<span class="nm">${escH(me.name)}</span><span class="badge ${isAdmin?'b-ad':canWrite?'b-rw':'b-ro'}">${isAdmin?'Admin':canWrite?'Baca &amp; Tulis':'Hanya Baca'}</span><span class="meta">Gudang: ${escH(myG.join(', ')||'-')}</span><button id="lo">Keluar</button>`;
   $$('#lo').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+  $$('#ver').onclick = () => { const d = $$('#dlg'); d.classList.remove('wide'); $$('#dT').textContent = 'Riwayat Versi STP Parts';
+    $$('#dB').innerHTML = RIWAYAT.map(([v, t, list], i) => `<div style="margin-bottom:12px"><b>v${v}</b>${t ? ` <span class="meta">&middot; ${fmtD(t)}</span>` : ''}${i === 0 ? ' <span class="badge b-rw">versi ini</span>' : ''}<ul class="ins">${list.map(x => `<li>${escH(x)}</li>`).join('')}</ul></div>`).join('');
+    if (!d.open) d.showModal(); };
   trk = createTracker();
   go(tab);
 }
 async function go(t){
   tab = t;
-  const tabs = [['tracker','Follow-up Tracker'],['stok','Stok &amp; Aging'],['dash','Dashboard'],...(canWrite?[['unggah','Unggah Aging'],['penjualan','Unggah Penjualan']]:[]),...(isAdmin?[['users','Pengguna'],['backup','Cadangan Data']]:[])];
+  const tabs = [['tracker','Follow-up Tracker'],['stok','Stok &amp; Aging'],['jual','Penjualan'],['dash','Dashboard'],...(canWrite?[['unggah','Unggah Aging'],['penjualan','Unggah Penjualan'],['master','Unggah Master']]:[]),...(isAdmin?[['users','Pengguna'],['backup','Cadangan Data']]:[])];
   $$('#nav').innerHTML = tabs.map(x => `<a class="${x[0]===t?'on':''}" data-t="${x[0]}">${x[1]}</a>`).join('');
   document.querySelectorAll('#nav a').forEach(a => a.onclick = () => go(a.dataset.t));
   const isT = t === 'tracker';
   $$('#trk').hidden = !isT; $$('#mn').hidden = isT; $$('#stats').style.display = isT ? '' : 'none';
   if (isT) return trk.show();
-  ({stok:viewStok, dash:viewDashboard, unggah:viewUnggah, penjualan:viewSales, users:viewUsers, backup:viewBackup})[t]();
+  ({stok:viewStok, jual:viewJual, dash:viewDashboard, unggah:viewUnggah, penjualan:viewSales, master:viewMaster, users:viewUsers, backup:viewBackup})[t]();
 }
 
 /* =====================================================================
@@ -800,75 +832,92 @@ function createTracker() {
   /* ===== SYNC STOK ACCURATE (laporan Kuantitas Barang per Gudang) ===== */
   function syncForm() {
     modal('Sync Stok Accurate', `<p>Unggah laporan <b>Kuantitas Barang per Gudang</b> dari Accurate (Excel .xlsx/.xls atau CSV). File ini disimpan di server sebagai <b>database stok bersama</b>: stok per gudang tampil otomatis di tabel dan saat menginput item, untuk semua pengguna. Setiap upload baru menggantikan database sebelumnya, jadi unggah rutin agar stok tetap terbaru.</p>
+      ${fmtDetails('stok')}
       <div class="ft"><button type="button" onclick="dlg.close()">Batal</button><button class="p" id="pick">Pilih file Excel / CSV</button></div>`);
-    $('#pick').onclick = () => $('#csvFile').click();
+    dlg.classList.add('wide'); $('#pick').onclick = () => $('#csvFile').click();
   }
-  const splitCSV = (line, sep) => {
-    const out = []; let cur = '', q = false;
-    for (const c of line) { if (c === '"') q = !q; else if (c === sep && !q) { out.push(cur); cur = ''; } else cur += c; }
-    return out.push(cur), out.map(s => s.trim());
-  };
-  const toNum = v => {
-    v = String(v).replace(/[^\d.,-]/g, '');
-    v = /,\d{1,2}$/.test(v) ? v.replace(/\./g, '').replace(',', '.') : v.replace(/,/g, '');
-    return parseFloat(v);
-  };
-  async function uploadStock(map, file, whList) {
-    const entries = Object.entries(map).map(([k, v]) => ({ kode_norm: k, kode: v.c || '', nama: v.n || '', total: v.t, wh: v.w }));
-    for (let s = 0; s < entries.length; s += 2000) {
-      modal('Hasil Sync', `<p>Mengunggah ke server… ${Math.min(s + 2000, entries.length)} / ${entries.length} barang</p>`);
-      chk(await sb.rpc('replace_stock_qty', { p_reset: s === 0, p_rows: entries.slice(s, s + 2000) }));
+  let stockParsed = null;
+  async function uploadStock() {
+    const P = stockParsed; if (!P) return;
+    const entries = Object.entries(P.map).map(([k, v]) => ({ kode_norm: k, kode: v.c || '', nama: v.n || '', total: v.t, wh: v.w }));
+    const st = $('#stMsg'), CH = 5000; let where = '', done = 0;
+    $('#stSave').disabled = true; $('#stRes').innerHTML = '';
+    try {
+      for (let s = 0; s < entries.length; s += CH) {
+        const e2 = Math.min(s + CH, entries.length);
+        where = entries.length > CH ? `Bagian ${s / CH + 1} dari ${Math.ceil(entries.length / CH)}: barang ke-${num(s + 1)} s/d ${num(e2)}` : `Menyimpan ${num(entries.length)} barang (sekali kirim)`;
+        st.textContent = `Menyimpan ${num(e2)} / ${num(entries.length)} barang...`;
+        chk(await sb.rpc('replace_stock_qty', { p_reset: s === 0, p_rows: entries.slice(s, e2) })); done = e2;
+      }
+      where = 'Langkah akhir: mencatat info file (stock_qty_meta)';
+      chk(await sb.from('stock_qty_meta').upsert({ id: 1, file: P.file, synced_at: new Date().toISOString(), wh: P.wh, items: entries.length, synced_by: me.id }));
+    } catch (err) {
+      const state = done === 0 ? 'Database stok lama masih utuh (belum ada yang diganti).' : done < entries.length ? `Database stok di server baru berisi ${num(done)} dari ${num(entries.length)} barang. Unggah ulang file ini agar lengkap.` : 'Stok sudah tersimpan lengkap, hanya info nama file/tanggal yang belum diperbarui.';
+      st.textContent = ''; $('#stRes').innerHTML = saveFailHTML({ where, err, state }); $('#stSave').disabled = false; return;
     }
-    chk(await sb.from('stock_qty_meta').upsert({ id: 1, file, synced_at: new Date().toISOString(), wh: whList, items: entries.length, synced_by: me.id }));
+    st.textContent = 'Memeriksa hasil di server...';
     stockCache.clear(); stockMeta = (await sb.from('stock_qty_meta').select('*').maybeSingle()).data;
     await ensureStock(items.map(i => i.part)); render();
+    try {
+      const n = await srvCount('stock_qty'), keys = [...new Set(items.map(i => norm(i.part)).filter(k => P.map[k]))].slice(0, 10);
+      const sm = (await sb.from('stock_qty').select('*').in('kode_norm', keys.length ? keys : entries.slice(0, 10).map(x => x.kode_norm))).data || [];
+      const hit = items.filter(i => dbGet(i.part)).length;
+      modal('Hasil Sync Stok Accurate', doneHTML({ ok: n === entries.length, title: P.file,
+        kpis: [['Barang di server / di file', ...cocok(n, entries.length)], ['Gudang terbaca', esc(P.wh.join(', ') || '-')], ['Part tracker yang cocok', `${num(hit)} / ${num(items.length)}`, hit || !items.length ? '' : 'wr', hit || !items.length ? '' : 'cek penulisan Part No']],
+        note: keys.length ? 'Stok part tracker yang cocok (data dari server):' : '10 barang pertama (data dari server):',
+        head: [['Kode Barang'], ['Nama'], ['Total', 'n'], ['Per gudang']], rows: sm.slice(0, 10).map(x => [`<b>${esc(x.kode)}</b>`, esc(x.nama), num(x.total), chips(x.wh)]),
+        actions: '<div class="ft"><button class="p" onclick="dlg.close()">Selesai</button></div>' }));
+      dlg.classList.add('wide');
+    } catch (e) { modal('Hasil Sync Stok Accurate', `<p><b>Database stok tersimpan</b>, tetapi pratinjau hasil gagal dibaca dari server: ${esc(explainErr(e))}</p><div class="ft"><button class="p" onclick="dlg.close()">Tutup</button></div>`); }
   }
   async function onStockFile(e) {
     const file = e.target.files[0]; e.target.value = ''; if (!file) return;
-    let rows;
+    let S = null; stockParsed = null;
     try {
-      if (/\.xlsx?$/i.test(file.name)) {
-        if (typeof XLSX === 'undefined') return alert('Pembaca Excel belum termuat. Muat ulang halaman.');
-        const wb = XLSX.read(await file.arrayBuffer());
-        rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
-      } else {
-        const lines = (await file.text()).replace(/^\uFEFF/, '').split(/\r?\n/).filter(Boolean);
-        const sep = [';', '\t', ','].sort((a, b) => lines[0].split(b).length - lines[0].split(a).length)[0];
-        rows = lines.map(l => splitCSV(l, sep));
+      S = await readSheet(file);
+      const rows = S.rows.map(r => (r || []).map(c => c ?? ''));
+      const kodeRe = /kode|part|no\.? ?barang|item/, stokRe = /stok|stock|kuantitas|qty|jumlah|saldo/, whRe = /^\(?\s*([a-z])\s*\)?(\s|$)/i;
+      const low = r => r.map(c => String(c).toLowerCase().replace(/\s+/g, ' ').trim());
+      const isHead = r => { const h = low(r).filter(c => c.length < 60);
+        return h.some(c => kodeRe.test(c)) && (h.some(c => stokRe.test(c) || /total/.test(c)) || h.some(c => whRe.test(c))); };
+      const hi = rows.findIndex(isHead);
+      if (hi < 0) throw upErr('Baris judul kolom tidak ditemukan: perlu kolom "Kode Barang" dan kolom stok (per gudang atau "Total").', { where: `Sheet "${S.sheet}", seluruh baris (dicek ${num(rows.length)} baris)`, row: 0,
+        hint: 'Ekspor laporan Kuantitas Barang per Gudang dari Accurate tanpa mengubah judul kolom, dan pastikan laporannya di sheet pertama.' });
+      const head = low(rows[hi]);
+      let ci = head.findIndex(h => /kode|part/.test(h)); if (ci < 0) ci = head.findIndex(h => kodeRe.test(h));
+      const whCols = {};
+      head.forEach((h, k) => { const m = h.match(whRe); if (m && k !== ci && !(m[1].toUpperCase() in whCols)) whCols[m[1].toUpperCase()] = k; });
+      let ti = head.findIndex(h => /total/.test(h));
+      if (ti < 0 && !Object.keys(whCols).length) { ti = head.findIndex(h => /stok|stock|saldo/.test(h)); if (ti < 0) ti = head.findIndex(h => stokRe.test(h)); }
+      if (ti < 0 && !Object.keys(whCols).length) throw upErr('Kolom stok tidak ditemukan (tidak ada kolom "Total", "Stok", atau kolom gudang seperti "(B) ...").', { where: `Baris judul kolom (baris ${rowNo(S, hi)})`, row: hi,
+        hint: 'Sertakan kolom total stok atau kolom stok per gudang saat mengekspor dari Accurate.' });
+      const ni = head.findIndex(h => /^nama barang|^nama item|^deskripsi|^description/.test(h));
+      const map = {}, rowOf = {}, issues = [];
+      for (let i = hi + 1; i < rows.length; i++) {
+        const c = rows[i], code = String(c[ci] ?? '').trim(); if (!code) continue;
+        const w = {}; Object.entries(whCols).forEach(([g, idx]) => { const v = c[idx], n = v === '' ? 0 : toNumID(v); if (!isFinite(n)) issues.push({ row: i, col: idx, colName: rows[hi][idx], val: v, why: 'bukan angka, dianggap 0' }); w[g] = isFinite(n) ? n : 0; });
+        let total = ti >= 0 && c[ti] !== '' ? toNumID(c[ti]) : NaN;
+        if (isNaN(total) && Object.keys(w).length) total = Object.values(w).reduce((a, b) => a + b, 0);
+        if (isNaN(total)) { issues.push({ row: i, col: ti, colName: ti >= 0 ? rows[hi][ti] : 'Total', val: ti >= 0 ? c[ti] : '', why: 'stok kosong atau bukan angka, baris dilewati' }); continue; }
+        const k = norm(code); if (map[k]) issues.push({ row: i, col: ci, colName: rows[hi][ci], val: code, why: `kode ganda dengan baris ${rowNo(S, rowOf[k])}; yang dipakai baris ini` });
+        map[k] = { t: total, w: Object.keys(w).length ? w : null, n: ni >= 0 ? String(c[ni] ?? '').trim() : '', c: code }; rowOf[k] = i;
       }
-    } catch (err) { return alert('File tidak bisa dibaca: ' + err.message); }
-    const kodeRe = /kode|part|no\.? ?barang|item/, stokRe = /stok|stock|kuantitas|qty|jumlah|saldo/;
-    const whRe = /^\(?\s*([a-z])\s*\)?(\s|$)/i;
-    const low = r => r.map(c => String(c).toLowerCase().replace(/\s+/g, ' ').trim());
-    const isHead = r => { const h = low(r).filter(c => c.length < 60);
-      return h.some(c => kodeRe.test(c)) && (h.some(c => stokRe.test(c) || /total/.test(c)) || h.some(c => whRe.test(c))); };
-    let hi = rows.findIndex(isHead); if (hi < 0) hi = 0;
-    const head = low(rows[hi] || []);
-    let ci = head.findIndex(h => /kode|part/.test(h)); if (ci < 0) ci = head.findIndex(h => kodeRe.test(h));
-    if (ci < 0) ci = 0;
-    const whCols = {};
-    head.forEach((h, k) => { const m = h.match(whRe); if (m && k !== ci && !(m[1].toUpperCase() in whCols)) whCols[m[1].toUpperCase()] = k; });
-    let ti = head.findIndex(h => /total/.test(h));
-    if (ti < 0 && !Object.keys(whCols).length) { ti = head.findIndex(h => /stok|stock|saldo/.test(h)); if (ti < 0) ti = head.findIndex(h => stokRe.test(h)); if (ti < 0) ti = 1; }
-    const ni = head.findIndex(h => /^nama barang|^nama item|^deskripsi|^description/.test(h));
-    const map = {}, samples = [];
-    rows.slice(hi + 1).forEach(c => {
-      const code = String(c[ci] ?? '').trim(); if (!code) return;
-      const w = {}; Object.entries(whCols).forEach(([g, idx]) => { const n = toNum(c[idx]); w[g] = isNaN(n) ? 0 : n; });
-      let total = ti >= 0 ? toNum(c[ti]) : NaN;
-      if (isNaN(total) && Object.keys(w).length) total = Object.values(w).reduce((a, b) => a + b, 0);
-      if (isNaN(total)) return;
-      map[norm(code)] = { t: total, w: Object.keys(w).length ? w : null, n: ni >= 0 ? String(c[ni] ?? '').trim() : '', c: code };
-      if (samples.length < 3) samples.push(code);
-    });
-    if (!Object.keys(map).length) return modal('Hasil Sync', '<p>Tidak ada baris barang yang terbaca. Pastikan file berisi kolom “Kode Barang” dan kolom stok/gudang.</p><div class="ft"><button class="p" onclick="dlg.close()">Tutup</button></div>');
-    try { await uploadStock(map, file.name, Object.keys(whCols)); }
-    catch (err) { return modal('Hasil Sync', `<p class="txbad">Gagal menyimpan ke server: ${esc(err.message || err)}</p><div class="ft"><button class="p" onclick="dlg.close()">Tutup</button></div>`); }
-    const hit = items.filter(i => dbGet(i.part)).length;
-    modal('Hasil Sync', `<p>Database stok diperbarui: <b>${Object.keys(map).length}</b> barang. Di tracker, <b>${hit}</b> dari ${items.length} part cocok.</p>
-      <p class="msg">Kolom kode: “${esc(head[ci])}” · kolom total: “${esc(ti >= 0 ? head[ti] : 'jumlah semua gudang')}”<br>Gudang terbaca: ${esc(Object.keys(whCols).join(', ') || 'tidak ada')}<br>Contoh kode terbaca: ${esc(samples.join(', '))}</p>
-      ${hit === 0 && items.length ? '<p class="msg">Tidak ada part tracker yang cocok. Cek apakah Part No sama dengan Kode Barang di Accurate (tanda strip dan spasi diabaikan).</p>' : ''}
-      <div class="ft"><button class="p" onclick="dlg.close()">Selesai</button></div>`);
+      if (!Object.keys(map).length) throw upErr('Tidak ada baris barang yang terbaca.', { where: `Mulai baris ${rowNo(S, hi + 1)}`, row: issues.length ? issues[0].row : hi, col: issues.length ? issues[0].col : ci, issues,
+        hint: 'Pastikan kolom Kode Barang terisi dan kolom stok berisi angka.' });
+      stockParsed = { map, rowOf, file: file.name, wh: Object.keys(whCols) };
+      const keys = Object.keys(map), hit = items.filter(i => map[norm(i.part)]).length;
+      modal('Pratinjau Sync Stok Accurate', `<p><b>${esc(file.name)}</b> (belum disimpan)</p>
+        <div class="cards"><div class="card kpi"><span>Barang terbaca</span><b>${num(keys.length)}</b></div><div class="card kpi"><span>Gudang terbaca</span><b>${esc(Object.keys(whCols).join(', ') || '-')}</b></div>
+        <div class="card kpi"><span>Part tracker yang cocok</span><b class="${hit || !items.length ? '' : 'wr'}">${num(hit)} / ${num(items.length)}</b></div></div>
+        <p class="msg">Kolom kode: kolom ${colL(S.c0 + ci)} “${esc(rows[hi][ci])}” · kolom total: ${ti >= 0 ? `kolom ${colL(S.c0 + ti)} “${esc(rows[hi][ti])}”` : 'jumlah semua gudang'} · baris judul: ${rowNo(S, hi)}</p>
+        ${hit === 0 && items.length ? '<p class="msg">Tidak ada part tracker yang cocok. Cek apakah Part No sama dengan Kode Barang di Accurate (tanda strip dan spasi diabaikan).</p>' : ''}
+        ${issuesNote(S, issues, 'catatan pada baris file')}
+        <div class="tw"><table><thead><tr><th>Baris</th><th>Kode Barang</th><th>Nama</th><th class="n">Total</th><th>Per gudang</th></tr></thead><tbody>
+        ${keys.slice(0, 8).map(k => `<tr><td class="msg">${rowNo(S, rowOf[k])}</td><td>${esc(map[k].c)}</td><td>${esc(map[k].n)}</td><td class="n">${num(map[k].t)}</td><td>${chips(map[k].w)}</td></tr>`).join('')}</tbody></table></div>
+        ${stockMeta ? `<p class="msg">Database stok sekarang (${esc(stockMeta.file)}, ${num(stockMeta.items)} barang) akan <b>digantikan</b>.</p>` : ''}
+        <div class="ft"><span class="msg" id="stMsg" style="margin-right:auto"></span><button type="button" onclick="dlg.close()">Batal</button><button class="p" id="stSave">Simpan ke database</button></div><div id="stRes"></div>`);
+      dlg.classList.add('wide'); $('#stSave').onclick = uploadStock;
+    } catch (err) { modal('Sync Stok Accurate: gagal', upFailHTML('stok', err, S)); dlg.classList.add('wide'); }
   }
 
   /* ===== EXPORT PDF (pilih data) ===== */
@@ -936,7 +985,7 @@ function createTracker() {
       <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
       <b>Restore dari file backup (.json)</b>
       <p class="msg">Data digabungkan: item yang sudah ada (dikenali dari ID asal) dilewati, data sekarang tetap aman. Log hasil impor ditandai “diimpor”.</p>
-      <div style="margin-top:12px"><button id="bkPick">Pilih file backup…</button></div>
+      ${fmtDetails('restore')}<div style="margin-top:12px"><button id="bkPick">Pilih file backup…</button></div>
       <input type="file" id="bkFile" accept=".json,application/json" hidden>
       <p class="msg" id="bkMsg"></p>`);
     $('#bkDl').onclick = () => {
@@ -949,19 +998,51 @@ function createTracker() {
     };
     $('#bkPick').onclick = () => $('#bkFile').click();
     $('#bkFile').onchange = async e => {
-      const f = e.target.files[0]; if (!f) return; const msg = $('#bkMsg');
-      let d; try { d = JSON.parse((await f.text()).replace(/^\uFEFF/, '')); } catch (err) { msg.textContent = 'File tidak bisa dibaca. Pastikan ini file backup (.json) dari tracker.'; return; }
-      const inc = Array.isArray(d) ? d : d.items;
-      if (!Array.isArray(inc)) { msg.textContent = 'Format file tidak dikenali.'; return; }
-      msg.textContent = 'Mengimpor…';
-      try {
-        const have = new Set(items.map(i => i.legacy).filter(Boolean));
-        const fresh = inc.map(x => { const it = fixItem({ ...x }); it.legacyKey = String(x.id ?? uid()); return it; }).filter(i => !have.has(i.legacyKey));
-        const skipped = inc.length - fresh.length;
-        if (Array.isArray(d.requesters)) for (const r of d.requesters) { try { await addReq(String(r).trim()); } catch (e2) {} }
-        if (fresh.length) await createItems(fresh, true);
-        modal('Restore Selesai', `<p><b>${fresh.length}</b> item ditambahkan${skipped ? `, ${skipped} dilewati karena sudah ada` : ''}.</p><div class="ft"><button class="p" onclick="dlg.close()">Selesai</button></div>`);
-      } catch (err) { msg.textContent = 'Gagal impor: ' + (err.message || err); await reload(); }
+      const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+      const fail = (m, o = {}) => { modal('Restore gagal', upFailHTML('restore', upErr(m, o), null)); dlg.classList.add('wide'); };
+      if (!/\.json$/i.test(f.name)) return fail(`File "${f.name}" bukan file .json.`, { where: 'Jenis file', hint: 'Pilih file .json hasil tombol "Download Backup (.json)".' });
+      const text = (await f.text()).replace(/^﻿/, '');
+      let d; try { d = JSON.parse(text); } catch (err) {
+        const p = /position (\d+)/.exec(err.message), lc = /line (\d+) column (\d+)/.exec(err.message);
+        const at = lc ? `baris ${lc[1]}, kolom ${lc[2]}` : p ? `baris ${text.slice(0, +p[1]).split('\n').length}, karakter ke-${num(+p[1] + 1)}` : '';
+        return fail('Isi file bukan JSON yang valid (' + err.message + ').', { where: at ? `Isi file, ${at}` : 'Isi file', hint: 'File mungkin terpotong atau sudah diedit. Gunakan file asli hasil Download Backup.' });
+      }
+      const inc = Array.isArray(d) ? d : d && d.items;
+      if (!Array.isArray(inc)) return fail('Bagian "items" (daftar item) tidak ditemukan di file.', { where: 'Struktur file: kunci "items"', hint: 'File ini bukan backup tracker. Gunakan file hasil tombol "Download Backup (.json)".' });
+      const bad = inc.map((x, i) => (!x || typeof x !== 'object' || !(x.part || x.desc || x.msr)) ? i + 1 : 0).filter(Boolean);
+      const valid = inc.filter((x, i) => !bad.includes(i + 1));
+      if (!valid.length) return fail(`Tidak ada item yang bisa diimpor (${num(inc.length)} item tanpa Part No / Deskripsi / MSR).`, { where: `items ke-${bad.slice(0, 10).join(', ')}${bad.length > 10 ? ', ...' : ''}`, hint: 'Setiap item minimal berisi part, desc, atau msr.' });
+      const have = new Set(items.map(i => i.legacy).filter(Boolean));
+      const fresh = valid.map(x => { const it = fixItem({ ...x }); it.legacyKey = String(x.id ?? uid()); return it; }).filter(i => !have.has(i.legacyKey));
+      modal('Pratinjau Restore', `<p><b>${esc(f.name)}</b>${d.saved ? ` · dibuat ${fmtTs(d.saved)}` : ''} (belum diimpor)</p>
+        <div class="cards"><div class="card kpi"><span>Item di file</span><b>${num(inc.length)}</b></div><div class="card kpi"><span>Akan ditambahkan</span><b>${num(fresh.length)}</b></div>
+        <div class="card kpi"><span>Dilewati (sudah ada)</span><b>${num(valid.length - fresh.length)}</b></div>${bad.length ? `<div class="card kpi"><span>Tidak valid (dilewati)</span><b class="wr">${num(bad.length)}</b><span>item ke-${bad.slice(0, 5).join(', ')}${bad.length > 5 ? ', ...' : ''}</span></div>` : ''}</div>
+        <div class="tw"><table><thead><tr><th>Part No</th><th>Deskripsi</th><th>MSR</th><th>Status</th><th class="n">Log FU</th></tr></thead><tbody>
+        ${fresh.slice(0, 8).map(i => `<tr><td>${esc(i.part)}</td><td>${esc(i.desc)}</td><td>${esc(i.msr)}</td><td>${esc(i.status)}</td><td class="n">${i.logs.length}</td></tr>`).join('') || '<tr><td colspan="5" class="msg">Semua item sudah ada; tidak ada yang ditambahkan.</td></tr>'}</tbody></table></div>
+        <div class="ft"><span class="msg" id="rsMsg" style="margin-right:auto"></span><button type="button" onclick="dlg.close()">Batal</button><button class="p" id="rsGo" ${fresh.length ? '' : 'disabled'}>Impor ${num(fresh.length)} item</button></div><div id="rsRes"></div>`);
+      dlg.classList.add('wide');
+      $('#rsGo').onclick = async () => {
+        $('#rsGo').disabled = true; $('#rsMsg').textContent = 'Mengimpor...'; let before = 0;
+        try {
+          before = await srvCount('followup_items');
+          if (Array.isArray(d.requesters)) for (const r of d.requesters) { try { await addReq(String(r).trim()); } catch (e2) {} }
+          await createItems(fresh, true);
+        } catch (err) {
+          let after = before; try { after = await srvCount('followup_items'); } catch (e3) {}
+          $('#rsMsg').textContent = ''; $('#rsRes').innerHTML = saveFailHTML({ where: 'Menyimpan item (per 200 item) beserta log follow-up', err,
+            state: after > before ? `${num(after - before)} dari ${num(fresh.length)} item sempat tersimpan. Restore ulang file yang sama: item yang sudah masuk akan dilewati otomatis.` : 'Belum ada item yang tersimpan.' });
+          $('#rsGo').disabled = false; await reload(); return;
+        }
+        try {
+          const after = await srvCount('followup_items'), keys = new Set(fresh.map(i => i.legacyKey)), added = items.filter(i => keys.has(i.legacy));
+          modal('Restore selesai', doneHTML({ ok: after - before === fresh.length, title: f.name,
+            kpis: [['Item bertambah di server / di file', ...cocok(after - before, fresh.length)], ['Dilewati (sudah ada)', num(valid.length - fresh.length)], ['Total item sekarang', num(after)]],
+            note: 'Item yang baru ditambahkan (data dari server):', head: [['Part No'], ['Deskripsi'], ['MSR'], ['Status'], ['Log FU', 'n']],
+            rows: added.slice(0, 10).map(i => [`<b>${esc(i.part)}</b>`, esc(i.desc), esc(i.msr), esc(i.status), num(i.logs.length)]),
+            actions: '<div class="ft"><button class="p" onclick="dlg.close()">Selesai</button></div>' }));
+          dlg.classList.add('wide');
+        } catch (e) { modal('Restore selesai', `<p><b>${fresh.length}</b> item ditambahkan, tetapi pratinjau hasil gagal dibaca dari server: ${esc(explainErr(e))}</p><div class="ft"><button class="p" onclick="dlg.close()">Selesai</button></div>`); }
+      };
     };
   }
 
@@ -1059,6 +1140,8 @@ const STAT_COL = { 'Fast Moving':'#2f9e63', 'Medium Moving':'#f0b429', 'Slow Mov
 const STAT_CLS = { 'Fast Moving':'fu-ok', 'Medium Moving':'fu-part', 'Slow Moving':'fu-warn', 'Dead Stock':'fu-bad' };
 const normKode = s => String(s ?? '').trim().toUpperCase();   // kunci cocok persis seperti Excel (tanda strip tidak dihapus)
 let uploads = [], stockRows = [], salesMap = new Map(), salesMeta = null, flagMap = new Map(), auxLoaded = false;
+let catMap = new Map(), catMeta = null, catErr = '', priceMap = new Map(), priceMeta = null, priceLoaded = false, whIndex = new Map();
+const needSql = e => /does not exist|schema cache|could not find|42P01|PGRST20/i.test(String(e && (e.message || '') + ' ' + (e.code || '')));
 
 /* --- aturan status (sama dengan sheet Spareparts di Excel Anda) --- */
 function agingStatus(r){            // berdasarkan umur stok (bucket hari)
@@ -1074,9 +1157,15 @@ function saleStatus(r){             // berdasarkan hari sejak transaksi penjuala
   const d = Math.round((Date.parse(String(r.as_of).slice(0,10)) - Date.parse(String(r._sale.last_date).slice(0,10))) / 864e5);
   r._days = d; return d <= 90 ? 'Fast Moving' : d <= 120 ? 'Medium Moving' : 'Slow Moving';
 }
+function catOf(k, asal){   // kategori hasil perampingan: per part > per kategori Accurate > kategori Accurate apa adanya
+  const c = catMap.get('part:' + k) || catMap.get('kategori:' + normKat(asal));
+  return c ? { k: c.kategori, s: c.sub_kategori || '-' } : { k: asal || '(tanpa kategori)', s: '-' };
+}
 function annotate(r){
   r._k = normKode(r.kode); r._sale = salesMap.get(r._k) || null; r._dead = !!(flagMap.get(r._k) || {}).dead_stock;
-  r._ag = agingStatus(r); r._sl = saleStatus(r); r._last = r._sale ? r._sale.last_date : null;
+  const c = catOf(r._k, r.kategori); r._kat = c.k; r._sub = c.s;
+  r._ag = r.stok > 0 ? agingStatus(r) : null;   // stok 0: tidak ada umur persediaan
+  r._sl = saleStatus(r); r._last = r._sale ? r._sale.last_date : null;
   r._umur = r.stok > 0 ? ((r.b1||0)*15 + (r.b2||0)*45 + (r.b3||0)*75 + (r.b4||0)*105 + (r.b5||0)*135) / r.stok : 0;
 }
 async function loadAux(force){
@@ -1086,6 +1175,9 @@ async function loadAux(force){
     fetchAll(() => sb.from('sales_summary').select('*').order('kode_norm')),
     fetchAll(() => sb.from('part_flags').select('*').order('kode_norm'))]);
   salesMeta = sm.data || null; salesMap = new Map(ss.map(r => [r.kode_norm, r])); flagMap = new Map(fl.map(r => [r.kode_norm, r])); auxLoaded = true;
+  try { const [cm, cr] = await Promise.all([sb.from('category_meta').select('*').maybeSingle(), fetchAll(() => sb.from('category_map').select('*').order('key_norm'))]);
+    if (cm.error) throw cm.error; catMeta = cm.data || null; catMap = new Map(cr.map(r => [r.key_type + ':' + r.key_norm, r])); catErr = ''; }
+  catch(e){ catMap = new Map(); catMeta = null; catErr = needSql(e) ? 'Tabel kategori belum dibuat di database: admin perlu menjalankan SQL migrasi. Sementara ini kategori memakai kategori Accurate.' : 'Data kategori gagal dimuat: ' + e.message; }
 }
 async function loadUploads(){
   const r = await sb.from('stock_uploads').select('*').order('as_of',{ascending:false});
@@ -1106,13 +1198,13 @@ async function loadStockSet(g, uploadId){
 let sortS = { k:'nilai_total', dir:-1 }, pageS = { size:100, n:0 };
 const cmpV = (a, b) => (typeof a === 'number' && typeof b === 'number') ? a - b : String(a ?? '').localeCompare(String(b ?? ''), 'id', { numeric:true, sensitivity:'base' });
 function colsFor(qty){
-  const c = [['gudang','Gudang','s',r=>r.gudang],['kode','Part Number','s',r=>r.kode],['nama','Nama Barang','s',r=>r.nama],['kategori','Kategori','s',r=>r.kategori],['stok','Stok','n',r=>r.stok]];
+  const c = [['gudang','Gudang','s',r=>r.gudang],['kode','Part Number','s',r=>r.kode],['nama','Nama Barang','s',r=>r.nama],['kat','Kategori','s',r=>r._kat],['sub','Sub-Kategori','s',r=>r._sub],['stok','Stok','n',r=>r.stok]];
   if (!qty) c.push(['nilai_satuan','Nilai Satuan','n',r=>r.nilai_satuan],['nilai_total','Nilai Total','n',r=>r.nilai_total]);
   c.push(['last','Tgl Transaksi Terakhir','s',r=>r._last||''],
          ['ag','Status Berdasarkan Aging','r',r=>STAT.indexOf(r._ag)],['sl','Status Berdasarkan Penjualan','r',r=>STAT.indexOf(r._sl)]);
   return c;
 }
-const stBadge = s => `<span class="bd ${STAT_CLS[s]}">${s}</span>`;
+const stBadge = s => s ? `<span class="bd ${STAT_CLS[s]}">${s}</span>` : '<span class="meta" title="Stok 0: tidak ada umur persediaan">-</span>';
 
 async function viewStok(){
   $$('#mn').innerHTML = '<div class="meta">Memuat...</div>';
@@ -1121,14 +1213,15 @@ async function viewStok(){
   $$('#mn').innerHTML = `<div class="chips">${myG.map(g => `<div class="chip"><b>Gudang ${g}</b>${latest[g]?fmtD(latest[g].as_of):'<span class="wr">belum ada data</span>'}${GNOTE[g]?` <span class="meta">(${GNOTE[g]})</span>`:''}</div>`).join('')}</div>
   <div class="tabbar"><select id="sg"><option value="*">Semua gudang (data terbaru)</option>${myG.filter(g=>latest[g]).map(g=>`<option value="${g}">Gudang ${g}</option>`).join('')}</select>
   <select id="sd" class="hide"></select>
-  <input id="sq" placeholder="Cari kode / nama part..."><select id="sc"><option value="">Semua kategori</option></select>
+  <input id="sq" placeholder="Cari kode / nama part..."><select id="sc"><option value="">Semua kategori</option></select><select id="ss"><option value="">Semua sub-kategori</option></select>
+  <select id="fz"><option value="">Stok: semua</option><option value="ada">Ada stok</option><option value="nol">Stok 0 (perlu reorder)</option></select>
   <select id="fa"><option value="">Status Aging: semua</option>${STAT.map(s=>`<option>${s}</option>`).join('')}</select>
   <select id="fs"><option value="">Status Penjualan: semua</option>${STAT.map(s=>`<option>${s}</option>`).join('')}</select>
-  <span class="sp"></span><button id="ex">Ekspor CSV</button></div>
-  <div id="kp"></div><div id="tbw"></div>`;
+  <span class="sp"></span><button id="ex">Ekspor CSV</button><button class="p" id="exp">Download PDF</button></div>
+  <div id="catw"></div><div id="kp"></div><div id="tbw"></div>`;
   if (!uploads.length){ $$('#kp').innerHTML = `<div class="card">Belum ada data stok. ${canWrite?'Buka tab <b>Unggah Aging</b> untuk mengunggah file Umur Persediaan.':'Minta editor mengunggah data.'}</div>`; return; }
   const re = () => { pageS.n = 0; renderStok(); };
-  $$('#sg').onchange = onGudang; $$('#sd').onchange = loadRows; $$('#sq').oninput = re; $$('#sc').onchange = re; $$('#fa').onchange = re; $$('#fs').onchange = re; $$('#ex').onclick = exportStok;
+  $$('#sg').onchange = onGudang; $$('#sd').onchange = loadRows; $$('#sq').oninput = re; $$('#sc').onchange = () => { fillSubs(); re(); }; $$('#ss').onchange = re; $$('#fz').onchange = re; $$('#exp').onclick = () => runPdf($$('#exp'), exportStokPdf); $$('#fa').onchange = re; $$('#fs').onchange = re; $$('#ex').onclick = exportStok;
   onGudang();
 }
 function onGudang(){
@@ -1141,38 +1234,51 @@ async function loadRows(){
   $$('#tbw').innerHTML = '<div class="meta">Memuat baris...</div>';
   try { stockRows = await loadStockSet($$('#sg').value, $$('#sd').value); }
   catch(e){ return $$('#tbw').innerHTML = '<div class="txbad">Gagal memuat: ' + escH(e.message) + '</div>'; }
-  const cats = [...new Set(stockRows.map(r => r.kategori).filter(Boolean))].sort();
+  whIndex = new Map(); stockRows.forEach(r => { if (r.stok > 0){ const o = whIndex.get(r._k) || {}; o[r.gudang] = (o[r.gudang] || 0) + r.stok; whIndex.set(r._k, o); } });
+  const cats = [...new Set(stockRows.map(r => r._kat))].sort((a, b) => a.localeCompare(b, 'id'));
   $$('#sc').innerHTML = '<option value="">Semua kategori</option>' + cats.map(c => `<option>${escH(c)}</option>`).join('');
+  fillSubs(); $$('#catw').innerHTML = catErr ? `<div class="card wr">${escH(catErr)}</div>` : '';
   pageS.n = 0; renderStok();
 }
-function filteredStok(){
-  const q = $$('#sq').value.toLowerCase(), cat = $$('#sc').value, fa = $$('#fa').value, fs = $$('#fs').value;
-  return stockRows.filter(r => r.stok > 0 && (!cat || r.kategori === cat) && (!fa || r._ag === fa) && (!fs || r._sl === fs) && (!q || (r.kode + ' ' + (r.nama||'')).toLowerCase().includes(q)));
+function fillSubs(){
+  const k = $$('#sc').value, cur = $$('#ss').value, subs = [...new Set(stockRows.filter(r => !k || r._kat === k).map(r => r._sub))].sort((a, b) => a.localeCompare(b, 'id'));
+  $$('#ss').innerHTML = '<option value="">Semua sub-kategori</option>' + subs.map(s => `<option ${s === cur ? 'selected' : ''}>${escH(s)}</option>`).join('');
 }
+function filteredStok(){
+  const q = $$('#sq').value.toLowerCase(), cat = $$('#sc').value, sub = $$('#ss').value, fa = $$('#fa').value, fs = $$('#fs').value, fz = $$('#fz').value;
+  return stockRows.filter(r => (!fz || (fz === 'ada') === (r.stok > 0)) && (!cat || r._kat === cat) && (!sub || r._sub === sub) && (!fa || r._ag === fa) && (!fs || r._sl === fs) && (!q || (r.kode + ' ' + (r.nama||'')).toLowerCase().includes(q)));
+}
+function sortedStok(rows, cols){
+  const col = cols.find(c => c[0] === sortS.k) || cols.find(c => c[0] === 'stok') || cols[0];
+  return rows.sort((a, b) => cmpV(col[3](a), col[3](b)) * sortS.dir || cmpV(a.kode, b.kode));
+}
+// stok 0 di gudang ini, tapi ada di gudang lain (hanya terlihat pada tampilan "Semua gudang")
+const otherWh = r => { if (r.stok > 0) return ''; const o = whIndex.get(r._k) || {}; return Object.entries(o).filter(([g]) => g !== r.gudang).map(([g, v]) => `Gd ${g}: ${num(v)}`).join(', '); };
 function renderStok(){
   const rows = filteredStok(), qty = stockRows.length > 0 && stockRows.every(r => r._nv);
   const m = r => qty ? (r.stok||0) : (r.nilai_total||0);                          // ukuran: nilai (Rp) atau unit
   const fv = v => qty ? num(v) + ' unit' : rpS(v);
-  const tot = rows.reduce((a,r) => a + m(r), 0), old = rows.reduce((a,r) => a + (qty ? (r.b5||0) : (r.nilai_satuan||0) * (r.b5||0)), 0);
-  const sd = rows.filter(r => r._ag === 'Slow Moving' || r._ag === 'Dead Stock').reduce((a,r) => a + m(r), 0);
-  const buck = BK.map(b => rows.reduce((a,r) => a + (qty ? (r[b[0]]||0) : (r.nilai_satuan||0) * (r[b[0]]||0)), 0)), bsum = buck.reduce((a,b)=>a+b,0) || 1;
+  const vr = rows.filter(r => r.stok > 0), nz = rows.length - vr.length;   // nilai persediaan hanya dari part yang ada stoknya
+  const tot = vr.reduce((a,r) => a + m(r), 0), old = vr.reduce((a,r) => a + (qty ? (r.b5||0) : (r.nilai_satuan||0) * (r.b5||0)), 0);
+  const sd = vr.filter(r => r._ag === 'Slow Moving' || r._ag === 'Dead Stock').reduce((a,r) => a + m(r), 0);
+  const buck = BK.map(b => vr.reduce((a,r) => a + (qty ? (r[b[0]]||0) : (r.nilai_satuan||0) * (r[b[0]]||0)), 0)), bsum = buck.reduce((a,b)=>a+b,0) || 1;
   $$('#kp').innerHTML = `<div class="cards"><div class="card kpi"><span>${qty?'Total unit di stok':'Nilai persediaan part yang memiliki stok'}</span><b>${fv(tot)}</b>${qty?'':'<span>acuan: Nilai Total di file Aging</span>'}</div>
-  <div class="card kpi"><span>Part yang memiliki stok (item)</span><b>${num(rows.length)}</b></div>
+  <div class="card kpi"><span>Part yang memiliki stok (item)</span><b>${num(vr.length)}</b></div>
   <div class="card kpi"><span>${qty?'Unit':'Nilai'} umur &gt; 120 hari</span><b class="txbad">${fv(old)}</b><span>${(old/bsum*100).toFixed(1)}% dari ${qty?'unit':'nilai'} ber-umur</span></div>
-  <div class="card kpi"><span>${qty?'Unit':'Nilai'} Slow Moving + Dead Stock (aging)</span><b class="wr">${fv(sd)}</b><span>${tot ? (sd/tot*100).toFixed(1) : 0}% dari total</span></div></div>
+  <div class="card kpi"><span>${qty?'Unit':'Nilai'} Slow Moving + Dead Stock (aging)</span><b class="wr">${fv(sd)}</b><span>${tot ? (sd/tot*100).toFixed(1) : 0}% dari total</span></div>
+  <div class="card kpi"><span>Part stok 0 (perlu reorder)</span><b class="txbad">${num(nz)}</b><span>tidak dihitung dalam nilai persediaan</span></div></div>
   <div class="card"><b>Sebaran ${qty?'unit':'nilai'} menurut umur persediaan</b>
   <div class="stack">${buck.map((v,i)=>`<i style="width:${v/bsum*100}%;background:${BK[i][2]}" title="${BK[i][1]}: ${fv(v)}"></i>`).join('')}</div>
   <div class="legend">${BK.map((b,i)=>`<span><b style="background:${b[2]}"></b>${b[1]}: ${fv(buck[i])}</span>`).join('')}</div></div>`;
-  const cols = colsFor(qty), col = cols.find(c => c[0] === sortS.k) || cols.find(c => c[0] === 'stok') || cols[0];
-  rows.sort((a, b) => cmpV(col[3](a), col[3](b)) * sortS.dir || cmpV(a.kode, b.kode));
+  const cols = colsFor(qty); sortedStok(rows, cols);
   const size = pageS.size || rows.length || 1, pages = Math.max(1, Math.ceil(rows.length / size)); if (pageS.n >= pages) pageS.n = pages - 1;
   const vis = rows.slice(pageS.n * size, pageS.n * size + size);
   const noSales = !salesMeta;
   $$('#tbw').innerHTML = `<div class="tabbar" style="margin-bottom:6px"><span class="meta">Menampilkan ${num(vis.length)} dari ${num(rows.length)} part. Klik judul kolom untuk mengurutkan.${noSales?' <b class="wr">Data penjualan belum diunggah (tab Unggah Penjualan): status penjualan semua part tampil Slow Moving.</b>':''}</span><span class="sp"></span>
     <label style="display:flex;gap:6px;align-items:center;margin:0">Baris per halaman <select id="ps" style="width:auto">${[50,100,200,500,0].map(n=>`<option value="${n}" ${pageS.size===n?'selected':''}>${n||'Semua'}</option>`).join('')}</select></label>
     <button id="pp" ${pageS.n<=0?'disabled':''}>&larr;</button><span class="meta">Hal ${pageS.n+1} / ${pages}</span><button id="pn" ${pageS.n>=pages-1?'disabled':''}>&rarr;</button></div>
-    <div class="tw tw-scroll"><table class="st" style="min-width:${qty?900:1150}px"><thead><tr>${cols.map(c => `<th class="${c[2]==='n'?'n ':''}${['last','ag','sl'].includes(c[0])?'ctr ':''}sortable${c[0]===sortS.k?(sortS.dir>0?' asc':' desc'):''}" data-k="${c[0]}">${c[1]}</th>`).join('')}${canWrite?'<th class="ctr" title="Tandai manual Dead Stock (seperti kolom Dead Stock di Excel)">Dead Stock</th>':''}</tr></thead><tbody>
-    ${vis.map(r => `<tr><td>${r.gudang}</td><td><b>${escH(r.kode)}</b></td><td>${escH(r.nama)}</td><td>${escH(r.kategori)}</td><td class="n">${num(r.stok)}</td>${qty?'':`<td class="n">${num(r.nilai_satuan)}</td><td class="n">${num(r.nilai_total)}</td>`}<td class="ctr">${r._last ? fmtD(r._last) : (noSales ? '-' : '<span class="meta">Belum pernah terjual</span>')}${r._days != null ? `<small class="meta" style="display:block">${r._days} hari lalu</small>` : ''}</td><td class="ctr">${stBadge(r._ag)}</td><td class="ctr">${stBadge(r._sl)}</td>
+    <div class="tw tw-scroll"><table class="st" style="min-width:${qty?1000:1250}px"><thead><tr>${cols.map(c => `<th class="${c[2]==='n'?'n ':''}${['last','ag','sl'].includes(c[0])?'ctr ':''}sortable${c[0]===sortS.k?(sortS.dir>0?' asc':' desc'):''}" data-k="${c[0]}">${c[1]}</th>`).join('')}${canWrite?'<th class="ctr" title="Tandai manual Dead Stock (seperti kolom Dead Stock di Excel)">Dead Stock</th>':''}</tr></thead><tbody>
+    ${vis.map(r => `<tr class="${r.stok <= 0 ? 'zero' : ''}"><td>${r.gudang}</td><td><b>${escH(r.kode)}</b></td><td>${escH(r.nama)}</td><td title="Kategori Accurate: ${escH(r.kategori)}">${escH(r._kat)}</td><td>${escH(r._sub)}</td><td class="n">${r.stok > 0 ? num(r.stok) : `<b class="txbad">${num(r.stok)}</b><span class="bd fu-bad reo">Reorder</span>${otherWh(r) ? `<small class="meta" style="display:block">ada di ${otherWh(r)}</small>` : ''}`}</td>${qty?'':`<td class="n">${num(r.nilai_satuan)}</td><td class="n">${num(r.nilai_total)}</td>`}<td class="ctr">${r._last ? fmtD(r._last) : (noSales ? '-' : '<span class="meta">Belum pernah terjual</span>')}${r._days != null ? `<small class="meta" style="display:block">${r._days} hari lalu</small>` : ''}</td><td class="ctr">${stBadge(r._ag)}</td><td class="ctr">${stBadge(r._sl)}</td>
       ${canWrite?`<td class="ctr"><input type="checkbox" data-dead="${escH(r._k)}" ${r._dead?'checked':''} style="width:auto"></td>`:''}</tr>`).join('')}</tbody></table></div>`;
   document.querySelectorAll('#tbw th.sortable').forEach(th => th.onclick = () => { const k = th.dataset.k; sortS = sortS.k === k ? { k, dir:-sortS.dir } : { k, dir:(cols.find(c=>c[0]===k)[2]==='s' ? 1 : -1) }; renderStok(); });
   $$('#ps').onchange = e => { pageS.size = +e.target.value; pageS.n = 0; renderStok(); };
@@ -1189,99 +1295,284 @@ function renderStok(){
 function exportStok(){
   const rows = filteredStok(), qty = stockRows.length > 0 && stockRows.every(r => r._nv);
   csvDownload('stok-aging-' + dayKey(new Date()) + '.csv',
-    ['Gudang','Per Tanggal','Kode','Nama','Satuan','Kategori','Stok',...(qty?[]:['Nilai Satuan','Nilai Total']),'1-30','31-60','61-90','91-120','>120','Umur Stok (hari)','Tgl Transaksi Terakhir','Status Berdasarkan Aging','Status Berdasarkan Penjualan','Dead Stock (manual)'],
-    rows.map(r => [r.gudang,fmtD(r.as_of),r.kode,r.nama,r.satuan,r.kategori,r.stok,...(qty?[]:[r.nilai_satuan,r.nilai_total]),r.b1,r.b2,r.b3,r.b4,r.b5,Math.round(r._umur),r._last||'',r._ag,r._sl,r._dead?'Ya':'']));
+    ['Gudang','Per Tanggal','Kode','Nama','Satuan','Kategori Accurate','Kategori','Sub-Kategori','Stok','Perlu Reorder',...(qty?[]:['Nilai Satuan','Nilai Total']),'1-30','31-60','61-90','91-120','>120','Umur Stok (hari)','Tgl Transaksi Terakhir','Status Berdasarkan Aging','Status Berdasarkan Penjualan','Dead Stock (manual)'],
+    rows.map(r => [r.gudang,fmtD(r.as_of),r.kode,r.nama,r.satuan,r.kategori,r._kat,r._sub,r.stok,r.stok<=0?'Ya':'',...(qty?[]:[r.nilai_satuan,r.nilai_total]),r.b1,r.b2,r.b3,r.b4,r.b5,Math.round(r._umur),r._last||'',r._ag||'-',r._sl,r._dead?'Ya':'']));
 }
 
+
+/* ===================== ALAT BANTU UNGGAH: baca file, letak error, contoh format, hasil terverifikasi ===================== */
+const colL = i => XLSX.utils.encode_col(i);
+const upErr = (msg, o = {}) => Object.assign(new Error(msg), { up:true }, o);   // o: where, hint, row, col, issues
+// Membaca sheet pertama. r0/c0 = posisi sel kiri-atas, agar nomor baris & huruf kolom sama dengan di Excel.
+async function readSheet(file, opts = {}){
+  if (!/\.(xlsx|xlsm|xls|csv|txt)$/i.test(file.name)) throw upErr(`File "${file.name}" bukan file Excel atau CSV.`, { where:'Jenis file', hint:'Gunakan file .xlsx, .xls, atau .csv.' });
+  if (/\.(csv|txt)$/i.test(file.name)){
+    const lines = (await file.text()).replace(/^﻿/, '').split(/\r?\n/); while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+    const first = lines.find(l => l.trim()) || '', sep = [';', '\t', ','].sort((a, b) => first.split(b).length - first.split(a).length)[0];
+    const rows = lines.map(l => { const out = []; let cur = '', q = false; for (const c of l){ if (c === '"') q = !q; else if (c === sep && !q){ out.push(cur.trim()); cur = ''; } else cur += c; } out.push(cur.trim()); return out.map(x => x === '' ? null : x); });
+    if (!rows.length) throw upErr('File CSV kosong.', { where:'Isi file' });
+    return { rows, r0:0, c0:0, sheet:'CSV', sheets:1 };
+  }
+  let wb; try { wb = XLSX.read(await file.arrayBuffer(), { type:'array', cellDates: !!opts.dates }); }
+  catch(e){ throw upErr('File tidak bisa dibuka sebagai Excel (' + e.message + ').', { where:'Membuka file', hint:'File mungkin rusak, dikunci kata sandi, atau bukan file Excel asli. Buka di Excel lalu Simpan Sebagai .xlsx, kemudian unggah ulang.' }); }
+  const sh = wb.SheetNames[0], ws = wb.Sheets[sh];
+  if (!ws || !ws['!ref']) throw upErr(`Sheet pertama ("${sh}") kosong.`, { where:`Sheet "${sh}"`, hint: wb.SheetNames.length > 1 ? 'Aplikasi hanya membaca sheet pertama. Pindahkan laporan ke sheet paling kiri.' : '' });
+  const rg = XLSX.utils.decode_range(ws['!ref']);
+  return { rows: XLSX.utils.sheet_to_json(ws, { header:1, raw:true, defval:null, blankrows:true }), r0: rg.s.r, c0: rg.s.c, sheet: sh, sheets: wb.SheetNames.length };
+}
+const rowNo = (S, i) => S.r0 + i + 1;
+const cellRef = (S, i, j) => colL(S.c0 + j) + rowNo(S, i);
+const cellTxt = v => v instanceof Date ? dayKey(v) : v ?? '';
+// tampilan isi file mentah (dengan nomor baris & huruf kolom seperti di Excel)
+function rawGrid(S, o = {}){
+  if (!S || !S.rows || !S.rows.length) return '';
+  const from = Math.max(0, o.from ?? 0), to = Math.min(S.rows.length, o.to ?? from + 8), part = S.rows.slice(from, to);
+  const width = Math.max(1, ...part.map(r => (r || []).length)), nc = Math.min(o.maxCols || 14, width);
+  return `<div class="tw raw"><table><thead><tr><th></th>${Array.from({ length:nc }, (_, j) => `<th class="${j === o.col ? 'hl' : ''}">${colL(S.c0 + j)}</th>`).join('')}${width > nc ? `<th class="meta">+${width - nc} kolom</th>` : ''}</tr></thead><tbody>
+  ${part.map((r, k) => { const i = from + k; return `<tr class="${i === o.row ? 'hl' : ''}"><th>${rowNo(S, i)}</th>${Array.from({ length:nc }, (_, j) => `<td class="${i === o.row && j === o.col ? 'hlc' : ''}">${escH(cut(cellTxt((r || [])[j]), 40))}</td>`).join('')}${width > nc ? '<td></td>' : ''}</tr>`; }).join('')}</tbody></table></div>`;
+}
+// tabel baris bermasalah: issue = { row, col, val, why }
+function issuesTable(S, issues, max = 50){
+  if (!issues || !issues.length) return '';
+  return `<div class="tw" style="margin-top:8px"><table class="mini"><thead><tr><th>Baris di file</th><th>Kolom</th><th>Isi sel</th><th>Masalah</th></tr></thead><tbody>
+  ${issues.slice(0, max).map(x => `<tr><td>${x.row != null ? rowNo(S, x.row) : '-'}</td><td>${x.col != null && x.col >= 0 ? colL(S.c0 + x.col) + (x.colName ? ' (' + escH(x.colName) + ')' : '') : '-'}</td><td>${escH(cut(cellTxt(x.val), 60)) || '<span class="meta">(kosong)</span>'}</td><td>${escH(x.why)}</td></tr>`).join('')}
+  </tbody></table></div>${issues.length > max ? `<div class="meta">...dan ${num(issues.length - max)} baris lainnya.</div>` : ''}`;
+}
+const issuesNote = (S, issues, label) => issues && issues.length ? `<details class="card wr"><summary><b>${num(issues.length)} ${label}</b> (klik untuk lihat letaknya)</summary>${issuesTable(S, issues)}</details>` : '';
+// kartu gagal: masalah, letak, cara memperbaiki, isi file yang terbaca, dan contoh format yang benar
+function upFailHTML(kind, e, S){
+  const at = e.where || (e.row != null && S ? (e.col != null ? `Sel ${cellRef(S, e.row, e.col)}` : `Baris ${rowNo(S, e.row)}`) : '');
+  return `<div class="card upfail" style="margin-top:12px"><h4>Unggah gagal: file tidak bisa diproses</h4>
+    <div><b>Masalah:</b> ${escH(e.message)}</div>${at ? `<div><b>Letak:</b> ${escH(at)}</div>` : ''}${e.hint ? `<div><b>Cara memperbaiki:</b> ${escH(e.hint)}</div>` : ''}
+    ${issuesTable(S, e.issues)}<div class="meta" style="margin-top:6px">Tidak ada data yang diubah di server.</div></div>
+  ${S && S.rows && S.rows.length ? `<div class="card"><b>Isi file Anda yang terbaca</b> <span class="meta">(sheet "${escH(S.sheet)}"${S.sheets > 1 ? ', hanya sheet pertama yang dibaca' : ''}; ${num(S.rows.length)} baris; sel bermasalah ditandai merah)</span>
+    ${rawGrid(S, { from: e.row != null ? Math.max(0, e.row - 3) : 0, row: e.row, col: e.col })}</div>` : ''}
+  ${fmtCard(kind)}`;
+}
+// penjelasan error server dalam bahasa sehari-hari
+function explainErr(e){
+  const m = String(e && (e.message || e) || '') + ' ' + String(e && e.code || '');
+  if (/failed to fetch|networkerror|network request|load failed/i.test(m)) return 'Koneksi internet terputus atau server tidak terjangkau.';
+  if (needSql(e)) return 'Tabel belum dibuat di database (admin perlu menjalankan file SQL migrasi).';
+  if (/jwt|expired|not authenticated|invalid claim/i.test(m)) return 'Sesi login sudah habis. Keluar, lalu masuk lagi.';
+  if (/tidak diizinkan|permission denied|row-level security|42501/i.test(m)) return 'Akun Anda tidak punya hak menulis data ini (cek peran dan gudang akun di menu Pengguna).';
+  if (/duplicate key|23505/i.test(m)) return 'Ada data ganda: kunci yang sama sudah ada di server.';
+  if (/invalid input syntax|22P02|22007|22008/i.test(m)) return 'Ada nilai yang formatnya salah (angka atau tanggal).';
+  if (/payload too large|413|request entity/i.test(m)) return 'Data terlalu besar untuk dikirim sekaligus.';
+  if (/timeout|57014/i.test(m)) return 'Server terlalu lama merespons (timeout). Coba lagi.';
+  return 'Server menolak penyimpanan.';
+}
+function saveFailHTML(o){
+  return `<div class="card upfail" style="margin-top:12px"><h4>Gagal menyimpan ke server</h4>
+    <div><b>Letak:</b> ${escH(o.where)}</div><div><b>Penyebab:</b> ${escH(explainErr(o.err))}</div>
+    <div><b>Kondisi data sekarang:</b> ${escH(o.state)}</div>
+    <div class="meta" style="margin-top:4px">Pesan server: ${escH((o.err && (o.err.message || o.err)) || '-')}</div>
+    <div class="meta">Pratinjau file di atas tetap sama. Perbaiki penyebabnya lalu klik Simpan lagi.</div></div>`;
+}
+// hasil setelah tersimpan, dibaca ulang dari server. head: [[judul, 'n'?]], rows: array sel html
+function doneHTML(o){
+  return `<div class="card ${o.ok ? 'upok' : 'upfail'}" style="margin-top:12px"><h4>${o.ok ? 'Berhasil diunggah' : 'Tersimpan, tetapi jumlahnya perlu dicek'}: ${escH(o.title)}</h4>
+    <div class="meta">Pratinjau ini dibaca ulang dari server setelah penyimpanan.</div>
+    <div class="cards" style="margin-top:10px">${o.kpis.map(k => `<div class="card kpi"><span>${k[0]}</span><b class="${k[2] || ''}">${k[1]}</b>${k[3] ? `<span>${k[3]}</span>` : ''}</div>`).join('')}</div>
+    ${o.note ? `<div class="meta" style="margin-bottom:8px">${o.note}</div>` : ''}
+    <div class="tw"><table><thead><tr>${o.head.map(h => `<th class="${h[1] || ''}">${h[0]}</th>`).join('')}</tr></thead><tbody>
+    ${o.rows.length ? o.rows.map(r => `<tr>${r.map((c, j) => `<td class="${o.head[j][1] || ''}">${c}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${o.head.length}" class="meta">Tidak ada baris.</td></tr>`}</tbody></table></div>
+    ${o.actions || ''}</div>`;
+}
+const srvCount = async (t, f) => { let q = sb.from(t).select('*', { count:'exact', head:true }); if (f) q = f(q); const r = await q; if (r.error) throw r.error; return r.count || 0; };
+const cocok = (n, exp) => n === exp ? [`${num(n)} / ${num(exp)}`, 'ok', 'cocok dengan file'] : [`${num(n)} / ${num(exp)}`, 'txbad', 'TIDAK sama dengan file, coba unggah ulang'];
+
+/* ---------- contoh format tiap jenis file ---------- */
+// kolom: [judul, wajib, keterangan, [contoh baris 1, contoh baris 2]]
+const FMT = {
+  aging: { title:'Laporan Umur Persediaan (Aging) dari Accurate', file:'contoh-umur-persediaan.xlsx',
+    pre:[['PT SEJAHTERA TRIDAYA PRIMA'], ['Umur Persediaan'], ['Per Tgl. 06 Nov 2026'], ['Gudang : (B)'], []],
+    cols:[['Kode Barang',1,'Part number, sama persis dengan di Accurate',['PD740004','1311129000']], ['Nama Barang',1,'Nama part',['BEARING CYLINDER HOUSING','MECHANICAL SEAL']],
+      ['Satuan',1,'Satuan stok',['PCS','SET']], ['Nama Kategori Barang',1,'Kategori di Accurate',['Sparepart H200','Sparepart H150']],
+      ['Nilai Satuan',1,'Harga pokok per unit (angka)',[88339467,1250000]], ['Nilai Total',1,'Nilai satuan x stok (angka)',[265018401,0]],
+      ['Stok B',1,'Jumlah stok. Huruf setelah "Stok" adalah kode gudang (B, E, F, L, O, C). Boleh 0.',[3,0]],
+      ['1 - 30',1,'Stok berumur 1-30 hari',[0,0]], ['31 - 60',1,'Stok berumur 31-60 hari',[0,0]], ['61 - 90',1,'Stok berumur 61-90 hari',[0,0]],
+      ['91 - 120',1,'Stok berumur 91-120 hari',[0,0]], ['> 120',1,'Stok berumur lebih dari 120 hari',[3,0]]],
+    notes:['Ekspor langsung dari Accurate (laporan Umur Persediaan), tanpa diedit atau digabung.', 'Di atas tabel harus ada tanggal laporan, contoh "Per Tgl. 06 Nov 2026", dan gudang, contoh "Gudang : (B)".',
+      'Satu file untuk satu gudang (hanya satu kolom "Stok ...").', 'Part dengan stok 0 ikut disimpan dan ditandai Reorder.'] },
+  sales: { title:'Laporan Rincian Pesanan Penjualan dari Accurate', file:'contoh-rincian-pesanan-penjualan.xlsx',
+    pre:[['Rincian Pesanan Penjualan'], ['Dari 01 Jan 2025 ke 25 Nov 2026'], []],
+    cols:[['Tanggal',1,'Tanggal transaksi (format tanggal Excel, atau 25/11/2026)',['03/11/2026','05/11/2026']], ['Kode #',1,'Part number (judul boleh juga "Kode Barang")',['PD740004','1311129000']],
+      ['Nama Barang',0,'Nama part',['BEARING CYLINDER HOUSING','MECHANICAL SEAL']], ['Kuantitas',1,'Jumlah terjual (angka)',[2,1]],
+      ['Nomor # Pengiriman Barang Terakhir',0,'Jika kolom ini ada, baris tanpa nomor pengiriman tidak dihitung',['DO-2026-0101','']]],
+    notes:['Ekspor laporan Rincian Pesanan Penjualan dari Accurate.', 'Judul tabel boleh di baris mana saja; baris di atasnya diabaikan.',
+      'Unggah laporan seluruh periode (mis. Jan 2025 sampai sekarang), karena setiap unggahan menggantikan data penjualan sebelumnya.'] },
+  pricelist: { title:'Pricelist (Harga Jual)', file:'contoh-pricelist.xlsx',
+    cols:[['Part Number',1,'Part number, ditulis sama seperti di Accurate (kunci pencocokan ke stok & penjualan)',['PD740004','1311129000']], ['Nama Barang',0,'Nama / deskripsi part',['BEARING CYLINDER HOUSING','MECHANICAL SEAL']],
+      ['Harga Jual',1,'Angka. Boleh ditulis "Rp 1.750.000"',[125000000,1750000]], ['Satuan',0,'Satuan harga',['PCS','SET']],
+      ['Mata Uang',0,'Kosong = Rupiah. Isi USD dll bila bukan Rupiah',['','']], ['Tgl Berlaku',0,'Tanggal mulai berlaku harga',['01/12/2026','01/12/2026']]],
+    notes:['Satu baris per part number.', 'Judul kolom lain juga dikenali, mis. "Part No", "Kode Barang", "Harga", "Price", "UOM"; kolom bisa dipilih manual di pratinjau.', 'Setiap unggahan menggantikan pricelist sebelumnya.'] },
+  kategori: { title:'Kategori & Sub-Kategori', file:'contoh-kategori.xlsx',
+    cols:[['Kategori Asal',0,'Kategori di Accurate. Berlaku untuk semua part dalam kategori itu. Isi ini ATAU Part Number',['Spareparet H150','']],
+      ['Part Number',0,'Berlaku untuk satu part saja (diutamakan dibanding Kategori Asal)',['','PD740004']],
+      ['Kategori',1,'Kategori baru hasil perampingan',['Sparepart','Bearing']], ['Sub-Kategori',0,'Sub-kategori',['H150','Housing']]],
+    notes:['Setiap baris wajib berisi Kategori, ditambah salah satu kunci: Kategori Asal atau Part Number.', 'Kedua jenis kunci boleh dicampur dalam satu file.', 'Setiap unggahan menggantikan pemetaan sebelumnya.'] },
+  stok: { title:'Laporan Kuantitas Barang per Gudang (Accurate)', file:'contoh-kuantitas-per-gudang.xlsx',
+    cols:[['Kode Barang',1,'Part number',['PD740004','1311129000']], ['Nama Barang',0,'Nama part',['BEARING CYLINDER HOUSING','MECHANICAL SEAL']],
+      ['(B) Gudang B',0,'Stok per gudang: judul diawali huruf gudang, mis. "(B) ..."',[3,0]], ['(E) Gudang E',0,'Stok gudang lain, dan seterusnya',[1,2]],
+      ['Total',1,'Total stok. Jika tidak ada, dijumlahkan dari kolom gudang',[4,2]]],
+    notes:['Excel (.xlsx/.xls) atau CSV.', 'Setiap unggahan menggantikan database stok sebelumnya.'] },
+  restore: { title:'File Backup Tracker (.json)', file:'contoh-backup-tracker.json', json:true, cols:[],
+    notes:['Gunakan file .json hasil tombol "Download Backup (.json)" di halaman Follow-up Tracker, atau file backup tracker lama.',
+      'Isi utama: daftar "items" (part, desc, msr, vendor, qty, status, logs). Contoh file bisa diunduh di tombol di atas.', 'Item yang sudah ada (ID asal sama) dilewati, data sekarang tetap aman.'] }
+};
+function fmtCard(kind){
+  const F = FMT[kind]; if (!F) return '';
+  const ex = F.cols.length ? `<div class="tw" style="margin-top:8px"><table class="mini"><thead><tr>${F.cols.map(c => `<th>${escH(c[0])}${c[1] ? ' *' : ''}</th>`).join('')}</tr></thead>
+    <tbody>${[0, 1].map(i => `<tr>${F.cols.map(c => `<td>${escH(typeof c[3][i] === 'number' ? num(c[3][i]) : c[3][i])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    <table class="mini" style="margin-top:8px"><thead><tr><th>Kolom</th><th>Wajib</th><th>Keterangan</th></tr></thead><tbody>${F.cols.map(c => `<tr><td><b>${escH(c[0])}</b></td><td>${c[1] ? 'Ya' : 'Opsional'}</td><td>${escH(c[2])}</td></tr>`).join('')}</tbody></table>` : '';
+  return `<div class="card fmt"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b>Format file yang benar: ${escH(F.title)}</b><span class="sp"></span><button type="button" data-tpl="${kind}">Download contoh file</button></div>
+    ${F.pre ? `<div class="meta" style="margin-top:6px">Bagian atas file (di atas judul kolom): ${F.pre.filter(r => r.length).map(r => `<code>${escH(r[0])}</code>`).join(' ')}</div>` : ''}${ex}
+    <ul class="ins">${F.notes.map(n => `<li>${escH(n)}</li>`).join('')}</ul></div>`;
+}
+const fmtDetails = kind => `<details class="fmtd"><summary>Lihat format file yang benar &amp; download contoh</summary>${fmtCard(kind)}</details>`;
+function downloadTpl(kind){
+  const F = FMT[kind]; if (!F) return;
+  if (F.json){ const d = { app:'sparepart-tracker', version:1, saved:new Date().toISOString(), requesters:['WAREHOUSE RESTOCK'],
+      items:[{ id:'contoh-1', part:'PD740004', desc:'BEARING CYLINDER HOUSING', msr:'019/MSR/B/STP/IX/2026', vendor:'SELWOOD', qty:2, po:'', status:'Belum Diterima', rcv:0, urgent:false, next:'2026-12-02', reqs:['WAREHOUSE RESTOCK'],
+        logs:[{ date:'2026-11-10', status:'Belum Diterima', po:'', note:'Contoh catatan follow-up', rcv:0, next:'2026-12-02' }] }] };
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type:'application/json' })); a.download = F.file; a.click(); return; }
+  const aoa = [...(F.pre || []), F.cols.map(c => c[0]), ...[0, 1].map(i => F.cols.map(c => c[3][i]))];
+  const ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = F.cols.map(c => ({ wch: Math.max(12, c[0].length + 2, ...c[3].map(v => String(v).length + 2)) }));
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Contoh'); XLSX.writeFile(wb, F.file);
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-tpl]'); if (b) downloadTpl(b.dataset.tpl); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
 
 /* ===================== 3) UNGGAH AGING ===================== */
 let parsed = null, lastFile = null;
 function viewUnggah(){
   $$('#mn').innerHTML = `<div class="card"><h3 style="margin:0 0 4px">Unggah file Umur Persediaan (Aging)</h3>
   <div class="meta">Ekspor langsung dari software akuntansi (.xlsx), tanpa digabung atau diedit. Satu file untuk satu gudang. Tanggal dan gudang dibaca otomatis dari file.</div>
+  ${fmtDetails('aging')}
   <label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:13px;margin:12px 0 0"><input type="checkbox" id="nv" style="width:auto"> <span><b>Jangan simpan nilai Rupiah</b> (hanya jumlah stok dan umur persediaan)</span></label>
   <div class="drop" id="dz" style="margin-top:12px"><input type="file" id="fl" accept=".xlsx,.xls" style="display:none"><button class="p" id="pk">Pilih file Excel</button><div style="margin-top:8px">atau seret file ke sini</div></div>
   <div id="pv"></div></div>`;
-  $$('#pk').onclick = () => $$('#fl').click(); $$('#fl').onchange = e => e.target.files[0] && readFile(e.target.files[0]);
+  $$('#pk').onclick = () => $$('#fl').click(); $$('#fl').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) readFile(f); };
   $$('#nv').onchange = () => { if (lastFile) readFile(lastFile); };
   const dz = $$('#dz'); dz.ondragover = e => { e.preventDefault(); }; dz.ondrop = e => { e.preventDefault(); if (e.dataTransfer.files[0]) readFile(e.dataTransfer.files[0]); };
 }
 const MON = {jan:1,feb:2,mar:3,apr:4,mei:5,may:5,jun:6,jul:7,agu:8,agt:8,aug:8,sep:9,okt:10,oct:10,nov:11,des:12,dec:12};
-function parseAging(wb){
-  const ws = wb.Sheets[wb.SheetNames[0]], rows = XLSX.utils.sheet_to_json(ws, {header:1, raw:true, defval:null});
-  const hi = rows.findIndex(r => r && String(r[0] ?? '').trim().toLowerCase() === 'kode barang');
-  if (hi < 0) throw new Error('Judul kolom "Kode Barang" tidak ditemukan. Pastikan ini file Umur Persediaan dari software akuntansi.');
+function parseAging(S){
+  const rows = S.rows, low = v => String(v ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
+  const scan = Math.min(rows.length, 60), hi = rows.findIndex(r => r && r.some(c => low(c) === 'kode barang'));
+  if (hi < 0) throw upErr('Judul kolom "Kode Barang" tidak ditemukan.', { where:`Sheet "${S.sheet}", seluruh baris (dicek ${num(rows.length)} baris)`,
+    hint:'Pastikan file adalah laporan Umur Persediaan yang diekspor langsung dari Accurate dan laporannya ada di sheet pertama.', row:0 });
   const meta = rows.slice(0, hi).flat().filter(x => typeof x === 'string').join(' | ');
   const dm = meta.match(/Per\s*Tgl\.?\s*(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/i);
-  if (!dm || !MON[dm[2].slice(0,3).toLowerCase()]) throw new Error('Tanggal "Per Tgl. ..." tidak terbaca di bagian atas file.');
+  if (!dm || !MON[dm[2].slice(0,3).toLowerCase()]) throw upErr('Tanggal laporan ("Per Tgl. ...") tidak terbaca.', { where:`Bagian atas file, baris ${rowNo(S, 0)}-${rowNo(S, Math.max(0, hi - 1))} (di atas judul kolom)`,
+    hint:'Di atas tabel harus ada tulisan seperti "Per Tgl. 06 Nov 2026". Jangan hapus baris judul laporan saat mengekspor dari Accurate.', row:0 });
   const asOf = `${dm[3]}-${String(MON[dm[2].slice(0,3).toLowerCase()]).padStart(2,'0')}-${dm[1].padStart(2,'0')}`;
   const head = rows[hi].map(h => String(h ?? '').replace(/\s+/g,' ').trim()), idx = n => head.findIndex(h => h.toLowerCase() === n.toLowerCase());
-  const c = { kode:idx('Kode Barang'), nama:idx('Nama Barang'), satuan:idx('Satuan'), kategori:idx('Nama Kategori Barang'), nsat:idx('Nilai Satuan'), ntot:idx('Nilai Total'),
-              b1:idx('1 - 30'), b2:idx('31 - 60'), b3:idx('61 - 90'), b4:idx('91 - 120'), b5:idx('> 120') };
-  const miss = Object.entries(c).filter(([k,v]) => v < 0).map(([k]) => k);
-  if (miss.length) throw new Error('Kolom tidak ditemukan: ' + miss.join(', ') + '. Format file berbeda dari contoh.');
-  const sc = head.map((h,i) => ({h,i})).filter(x => /^stok\b/i.test(x.h));
+  const L = { kode:'Kode Barang', nama:'Nama Barang', satuan:'Satuan', kategori:'Nama Kategori Barang', nsat:'Nilai Satuan', ntot:'Nilai Total', b1:'1 - 30', b2:'31 - 60', b3:'61 - 90', b4:'91 - 120', b5:'> 120' };
+  const c = Object.fromEntries(Object.entries(L).map(([k, n]) => [k, idx(n)]));
+  const miss = Object.keys(L).filter(k => c[k] < 0).map(k => '"' + L[k] + '"');
+  if (miss.length) throw upErr(`Kolom tidak ditemukan: ${miss.join(', ')}.`, { where:`Baris judul kolom (baris ${rowNo(S, hi)})`, row:hi,
+    hint:'Judul kolom harus sama dengan laporan Accurate (lihat contoh format di bawah). Jangan mengganti nama atau menghapus kolom.' });
+  const sc = head.map((h, i) => ({ h, i })).filter(x => /^stok\b/i.test(x.h));
   const gm = meta.match(/Gudang\s*:\s*\(\s*([A-Za-z0-9]+)\s*\)/i);
-  if (sc.length !== 1) throw new Error(`File memuat ${sc.length} kolom Stok (${sc.map(x=>x.h).join(', ')}). Saat ini aplikasi baru mendukung satu gudang per file. Kirim contoh file ini ke pengembang agar dapat disesuaikan.`);
+  if (sc.length !== 1) throw upErr(sc.length ? `File memuat ${sc.length} kolom Stok (${sc.map(x => `${x.h} di kolom ${colL(S.c0 + x.i)}`).join(', ')}).` : 'Kolom "Stok ..." tidak ditemukan.',
+    { where:`Baris judul kolom (baris ${rowNo(S, hi)})`, row:hi, col: sc.length ? sc[1].i : undefined, hint:'Satu file hanya untuk satu gudang, dengan satu kolom stok bernama "Stok <kode gudang>", mis. "Stok B".' });
   const g = (head[sc[0].i].replace(/^stok\s*/i,'') || (gm && gm[1]) || '').toUpperCase();
   const warnings = []; if (gm && gm[1].toUpperCase() !== g) warnings.push(`Gudang di judul file (${gm[1]}) berbeda dengan kolom stok (${g}). Dipakai: ${g}.`);
-  if (!ALL_G.includes(g)) throw new Error(`Gudang "${g}" belum terdaftar di aplikasi (terdaftar: ${ALL_G.join(', ')}).`);
-  const n = v => { const x = Number(v); return isFinite(x) ? x : 0; }, map = new Map(); let fileRows = 0;
-  for (const r of rows.slice(hi + 1)){
-    const kode = String(r[c.kode] ?? '').trim(); if (!kode) continue; fileRows++;
+  if (!ALL_G.includes(g)) throw upErr(`Gudang "${g}" belum terdaftar di aplikasi (terdaftar: ${ALL_G.join(', ')}).`, { where:`Sel ${cellRef(S, hi, sc[0].i)} (judul kolom stok)`, row:hi, col:sc[0].i,
+    hint:'Periksa judul kolom stok (mis. "Stok B"). Jika ini gudang baru, hubungi pengembang untuk menambahkannya.' });
+  const issues = [], map = new Map(), first = new Map(), fileRow = []; let fileRows = 0;
+  const nums = ['nsat','ntot','b1','b2','b3','b4','b5'];
+  for (let i = hi + 1; i < rows.length; i++){
+    const r = rows[i] || [], kode = String(r[c.kode] ?? '').trim(); if (!kode) continue; fileRows++;
+    const n = (j, name) => { const v = r[j]; if (v == null || v === '') return 0; const x = typeof v === 'number' ? v : toNumID(v); if (isFinite(x)) return x; issues.push({ row:i, col:j, colName:name, val:v, why:'bukan angka, dianggap 0' }); return 0; };
     const o = { kode, nama:String(r[c.nama] ?? '').trim(), satuan:String(r[c.satuan] ?? '').trim(), kategori:String(r[c.kategori] ?? '').trim(),
-      nilai_satuan:n(r[c.nsat]), nilai_total:n(r[c.ntot]), stok:n(r[sc[0].i]), b1:n(r[c.b1]), b2:n(r[c.b2]), b3:n(r[c.b3]), b4:n(r[c.b4]), b5:n(r[c.b5]) };
-    if (!o.stok && !o.nilai_total) continue;
-    if (map.has(kode)){ const p = map.get(kode); ['nilai_total','stok','b1','b2','b3','b4','b5'].forEach(k => p[k] += o[k]); warnings.push('Kode ganda digabung: ' + kode); }
-    else map.set(kode, o);
+      nilai_satuan:n(c.nsat, L.nsat), nilai_total:n(c.ntot, L.ntot), stok:n(sc[0].i, head[sc[0].i]), b1:n(c.b1, L.b1), b2:n(c.b2, L.b2), b3:n(c.b3, L.b3), b4:n(c.b4, L.b4), b5:n(c.b5, L.b5) };
+    if (map.has(kode)){ const p = map.get(kode); ['nilai_total','stok','b1','b2','b3','b4','b5'].forEach(k => p[k] += o[k]); issues.push({ row:i, col:c.kode, colName:'Kode Barang', val:kode, why:`kode ganda, digabung dengan baris ${rowNo(S, first.get(kode))}` }); }
+    else { map.set(kode, o); first.set(kode, i); fileRow.push(rowNo(S, i)); }
   }
+  if (!map.size) throw upErr('Tidak ada baris data di bawah judul kolom.', { where:`Mulai baris ${rowNo(S, hi + 1)}, kolom ${colL(S.c0 + c.kode)} (Kode Barang) kosong semua`, row:hi,
+    hint:'Pastikan laporan diekspor lengkap dengan isinya, bukan hanya judul.' });
   const out = [...map.values()]; out.forEach(o => o.selisih = Math.round((o.nilai_total - o.nilai_satuan * o.stok) * 100) / 100);
-  return { gudang:g, asOf, fileRows, rows:out, warnings };
+  return { gudang:g, asOf, fileRows, rows:out, fileRow, warnings, issues, hi, gCol:sc[0].i };
 }
 async function readFile(file){
   const pv = $$('#pv'); pv.innerHTML = '<div class="meta" style="margin-top:12px">Membaca file...</div>'; parsed = null; lastFile = file;
+  let S = null;
   try {
-    const p = parseAging(XLSX.read(await file.arrayBuffer(), {type:'array'})); p.filename = file.name; p.tanpa = $$('#nv').checked;
-    if (p.tanpa){ p.rows = p.rows.filter(r => r.stok !== 0); p.rows.forEach(r => { r.nilai_satuan = 0; r.nilai_total = 0; r.selisih = 0; }); }   // nilai Rupiah tidak ikut disimpan
+    S = await readSheet(file);
+    const p = parseAging(S); p.filename = file.name; p.tanpa = $$('#nv').checked; p.S = S;
+    if (p.tanpa){ p.rows.forEach(r => { r.nilai_satuan = 0; r.nilai_total = 0; r.selisih = 0; }); }   // nilai Rupiah tidak ikut disimpan
+    if (!myG.includes(p.gudang)) throw upErr(`Akun Anda tidak punya hak mengunggah untuk gudang ${p.gudang}.`, { where:`Sel ${cellRef(S, p.hi, p.gCol)} (kolom stok gudang ${p.gudang})`, row:p.hi, col:p.gCol,
+      hint:'Minta admin menambahkan gudang ini ke akun Anda di menu Pengguna, atau unggah file gudang lain.' });
     parsed = p;
-    if (!myG.includes(p.gudang)) throw new Error(`Anda tidak punya hak mengunggah untuk gudang ${p.gudang}.`);
     const prev = (await sb.from('stock_uploads').select('*').eq('gudang', p.gudang).lt('as_of', p.asOf).order('as_of',{ascending:false}).limit(1)).data?.[0];
     p.same = (await sb.from('stock_uploads').select('*').eq('gudang', p.gudang).eq('as_of', p.asOf).limit(1)).data?.[0] || null;
-    const tv = p.rows.filter(r=>r.stok>0).reduce((a,r)=>a+r.nilai_total,0), ov = p.rows.filter(r=>r.stok===0).reduce((a,r)=>a+r.nilai_total,0), ts = p.rows.reduce((a,r)=>a+r.stok,0), nsel = 0, big = p.rows.filter(r => r.stok > 0 && r.b5 > 0).length;
-    p.tv = tv; p.ts = ts; p.nsel = 0; p.big = big; const comparable = prev && !prev.tanpa_nilai && !p.tanpa, d = comparable ? tv - prev.total_nilai : null;
-    pv.innerHTML = `<h4 style="margin:16px 0 8px">Pratinjau (belum disimpan)</h4><div class="cards"><div class="card kpi"><span>Gudang / Per tanggal</span><b>${p.gudang} &middot; ${fmtD(p.asOf)}</b></div>
-    <div class="card kpi"><span>Baris di file → disimpan</span><b>${num(p.fileRows)} → ${num(p.rows.length)}</b><span>${p.tanpa?'hanya part yang memiliki stok':'hanya yang punya stok atau nilai'}</span></div>
+    const tv = p.rows.filter(r=>r.stok>0).reduce((a,r)=>a+r.nilai_total,0), ov = p.rows.filter(r=>r.stok<=0).reduce((a,r)=>a+r.nilai_total,0), ts = p.rows.reduce((a,r)=>a+r.stok,0), big = p.rows.filter(r => r.stok > 0 && r.b5 > 0).length;
+    p.tv = tv; p.ts = ts; const comparable = prev && !prev.tanpa_nilai && !p.tanpa, d = comparable ? tv - prev.total_nilai : null;
+    pv.innerHTML = `<h4 style="margin:16px 0 8px">Pratinjau: ${escH(file.name)} (belum disimpan)</h4><div class="cards"><div class="card kpi"><span>Gudang / Per tanggal</span><b>${p.gudang} &middot; ${fmtD(p.asOf)}</b></div>
+    <div class="card kpi"><span>Baris di file → disimpan</span><b>${num(p.fileRows)} → ${num(p.rows.length)}</b><span>termasuk ${num(p.rows.filter(r=>r.stok<=0).length)} part stok 0 (untuk reorder)</span></div>
     <div class="card kpi"><span>Total stok ${p.tanpa?'':'/ Nilai part yang memiliki stok'}</span><b>${num(ts)}</b><span>${p.tanpa?'nilai Rupiah <b>tidak disimpan</b>':rp(tv)+' &middot; nilai tanpa stok: '+rp(ov)}</span></div>
     <div class="card kpi"><span>Part dengan stok umur &gt; 120 hari</span><b class="wr">${num(big)}</b><span>dari ${num(p.rows.filter(r=>r.stok>0).length)} part yang memiliki stok</span></div></div>
     ${prev ? `<div class="card">Unggahan sebelumnya (${fmtD(prev.as_of)}): ${num(prev.rows_saved)} part${comparable ? `; nilai berubah <b class="${d>=0?'wr':'ok'}">${d>=0?'+':''}${rp(d)}</b>` : ''}.</div>` : '<div class="card">Belum ada unggahan sebelumnya untuk gudang ini.</div>'}
-    ${p.same ? `<div class="card wr">Sudah ada data gudang ${p.gudang} untuk tanggal ini. Menyimpan akan <b>menggantikannya</b> (tercatat di audit).</div>` : ''}
-    ${p.warnings.length ? `<div class="card wr">${p.warnings.slice(0,5).map(esc).join('<br>')}</div>` : ''}
-    <div class="tw"><table><thead><tr><th>Kode</th><th>Nama</th><th>Kategori</th><th class="n">Stok</th>${p.tanpa?'':'<th class="n">Nilai Satuan</th><th class="n">Nilai Total</th>'}</tr></thead><tbody>
-    ${p.rows.filter(r=>r.stok>0).slice(0,8).map(r=>`<tr><td>${escH(r.kode)}</td><td>${escH(r.nama)}</td><td>${escH(r.kategori)}</td><td class="n">${num(r.stok)}</td>${p.tanpa?'':`<td class="n">${num(r.nilai_satuan)}</td><td class="n">${num(r.nilai_total)}</td>`}</tr>`).join('')}</tbody></table></div>
-    <div style="margin-top:14px"><button class="p" id="sv">Simpan ke database</button> <button id="cn">Batal</button></div><div class="prog hide" id="pg"><i></i></div><div id="ps" class="meta" style="margin-top:6px"></div>`;
+    ${p.same ? `<div class="card wr">Sudah ada data gudang ${p.gudang} untuk tanggal ini. Menyimpan akan <b>menggantikannya</b>. Jika penyimpanan gagal, data lama dipulihkan otomatis.</div>` : ''}
+    ${p.warnings.length ? `<div class="card wr">${p.warnings.map(escH).join('<br>')}</div>` : ''}${issuesNote(S, p.issues, 'catatan pada baris file')}
+    <div class="tw"><table><thead><tr><th>Baris</th><th>Kode</th><th>Nama</th><th>Kategori</th><th class="n">Stok</th>${p.tanpa?'':'<th class="n">Nilai Satuan</th><th class="n">Nilai Total</th>'}</tr></thead><tbody>
+    ${p.rows.slice(0, 8).map((r, i) => `<tr class="${r.stok <= 0 ? 'zero' : ''}"><td class="meta">${p.fileRow[i]}</td><td>${escH(r.kode)}</td><td>${escH(r.nama)}</td><td>${escH(r.kategori)}</td><td class="n">${num(r.stok)}</td>${p.tanpa?'':`<td class="n">${num(r.nilai_satuan)}</td><td class="n">${num(r.nilai_total)}</td>`}</tr>`).join('')}</tbody></table></div>
+    <div style="margin-top:14px"><button class="p" id="sv">Simpan ke database</button> <button id="cn">Batal</button></div><div class="prog hide" id="pg"><i></i></div><div id="ps" class="meta" style="margin-top:6px"></div><div id="res"></div>`;
     $$('#cn').onclick = () => { lastFile = null; viewUnggah(); }; $$('#sv').onclick = saveAging;
-  } catch(e){ parsed = null; pv.innerHTML = `<div class="card txbad" style="margin-top:12px"><b>Tidak bisa diproses.</b><br>${escH(e.message)}</div>`; }
+  } catch(e){ parsed = null; pv.innerHTML = upFailHTML('aging', e, S); }
 }
 async function saveAging(){
-  const p = parsed; if (!p) return; $$('#sv').disabled = true; $$('#cn').disabled = true; $$('#pg').classList.remove('hide');
-  const bar = $$('#pg i'), st = $$('#ps'); let up = null;
+  const p = parsed; if (!p) return; $$('#sv').disabled = true; $$('#cn').disabled = true; $$('#pg').classList.remove('hide'); $$('#res').innerHTML = '';
+  const bar = $$('#pg i'), st = $$('#ps'), label = `gudang ${p.gudang} per ${fmtD(p.asOf)}`;
+  let up = null, backup = null, removed = false, where = '';
   try {
-    if (p.same){ st.textContent = 'Menghapus data tanggal yang sama...'; const d = await sb.from('stock_uploads').delete().eq('id', p.same.id).select(); if (d.error || !d.data.length) throw new Error(d.error ? d.error.message : 'tidak diizinkan menghapus data lama'); }
+    if (p.same){
+      where = `Langkah 1 dari 3: mengamankan data lama ${label}`; st.textContent = 'Mengamankan data lama...';
+      backup = { upload:p.same, rows: await fetchAll(() => sb.from('stock_rows').select('*').eq('upload_id', p.same.id).order('id')) };
+      where = `Langkah 1 dari 3: menghapus data lama ${label}`;
+      const d = await sb.from('stock_uploads').delete().eq('id', p.same.id).select(); if (d.error) throw d.error; if (!d.data.length) throw new Error('tidak diizinkan menghapus data lama');
+      removed = true;
+    }
+    where = 'Langkah 2 dari 3: mencatat unggahan baru';
     const r = await sb.from('stock_uploads').insert({ gudang:p.gudang, as_of:p.asOf, filename:p.filename, rows_file:p.fileRows, rows_saved:p.rows.length,
       total_stok:p.ts, total_nilai:p.tanpa?0:p.tv, rows_selisih:0, tanpa_nilai:p.tanpa }).select().single();
-    if (r.error) throw new Error(r.error.message); up = r.data;
+    if (r.error) throw r.error; up = r.data;
     const CH = 500;
     for (let i = 0; i < p.rows.length; i += CH){
-      const e = (await sb.from('stock_rows').insert(p.rows.slice(i, i + CH).map(x => ({ ...x, upload_id:up.id, gudang:p.gudang, as_of:p.asOf })))).error;
-      if (e) throw new Error(e.message);
-      const done = Math.min(i + CH, p.rows.length); bar.style.width = (done / p.rows.length * 100) + '%'; st.textContent = `Menyimpan ${num(done)} / ${num(p.rows.length)} baris...`;
+      const e2 = Math.min(i + CH, p.rows.length);
+      where = `Langkah 3 dari 3: menyimpan baris data ke-${num(i + 1)} s/d ${num(e2)} dari ${num(p.rows.length)} (baris file ${p.fileRow[i]}-${p.fileRow[e2 - 1]})`;
+      const e = (await sb.from('stock_rows').insert(p.rows.slice(i, e2).map(x => ({ ...x, upload_id:up.id, gudang:p.gudang, as_of:p.asOf })))).error;
+      if (e) throw e;
+      bar.style.width = (e2 / p.rows.length * 100) + '%'; st.textContent = `Menyimpan ${num(e2)} / ${num(p.rows.length)} baris...`;
     }
-    st.innerHTML = '<span class="ok"><b>Selesai.</b></span> Data gudang ' + p.gudang + ' per ' + fmtD(p.asOf) + ' tersimpan. <a style="color:var(--pri);cursor:pointer" id="gs"><b>Lihat di Stok &amp; Aging</b></a>';
-    $$('#gs').onclick = () => go('stok'); $$('#sv').classList.add('hide'); $$('#cn').textContent = 'Unggah file lain'; $$('#cn').disabled = false; lastFile = null;
-  } catch(e){
-    if (up) { try { await sb.from('stock_uploads').delete().eq('id', up.id); } catch(_){} }
-    st.innerHTML = '<span class="txbad">Gagal menyimpan: ' + escH(e.message) + '. Data parsial sudah dibatalkan, silakan coba lagi.</span>'; $$('#sv').disabled = false; $$('#cn').disabled = false;
+  } catch(err){
+    let state = 'Tidak ada data yang berubah di server.';
+    if (up){ const d = await sb.from('stock_uploads').delete().eq('id', up.id); state = d.error ? 'PERHATIAN: sebagian data baru mungkin tertinggal di server. Hapus lewat admin atau unggah ulang file ini.' : 'Data baru yang sempat tersimpan sudah dibatalkan.'; }
+    if (removed && backup){
+      try { const { id, created_at, ...u } = backup.upload; const r2 = await sb.from('stock_uploads').insert({ ...u, uploaded_by:me.id }).select().single(); if (r2.error) throw r2.error;
+        for (let i = 0; i < backup.rows.length; i += 500){ const e = (await sb.from('stock_rows').insert(backup.rows.slice(i, i + 500).map(({ id, ...x }) => ({ ...x, upload_id:r2.data.id })))).error; if (e) throw e; }
+        p.same = r2.data; state += ` Data lama ${label} (${num(backup.rows.length)} baris) sudah dipulihkan seperti semula.`; }
+      catch(e3){ p.same = null; state += ` PERHATIAN: data lama ${label} gagal dipulihkan (${e3.message}). Unggah ulang file lama atau file baru untuk tanggal ini.`; }
+    }
+    st.textContent = ''; $$('#res').innerHTML = saveFailHTML({ where, err, state }); $$('#sv').disabled = false; $$('#cn').disabled = false; return;
   }
+  // pratinjau hasil: dibaca ulang dari server
+  st.textContent = 'Memeriksa hasil di server...';
+  try {
+    const [n, z, s] = await Promise.all([srvCount('stock_rows', q => q.eq('upload_id', up.id)), srvCount('stock_rows', q => q.eq('upload_id', up.id).lte('stok', 0)),
+      sb.from('stock_rows').select('kode,nama,kategori,stok,nilai_total').eq('upload_id', up.id).order('nilai_total', { ascending:false }).limit(10)]);
+    const ok = n === p.rows.length;
+    $$('#pv').innerHTML = doneHTML({ ok, title:`${p.filename} (gudang ${p.gudang} per ${fmtD(p.asOf)})`,
+      kpis:[['Gudang / Per tanggal', `${p.gudang} &middot; ${fmtD(p.asOf)}`], ['Baris di server / di file', ...cocok(n, p.rows.length)],
+        ['Part ber-stok', num(n - z)], ['Part stok 0 (reorder)', num(z), z ? 'txbad' : ''], [p.tanpa ? 'Total stok' : 'Nilai persediaan', p.tanpa ? num(p.ts) : rp(p.tv)]],
+      note:'10 part dengan nilai terbesar (data dari server):', head:[['Kode'],['Nama'],['Kategori'],['Stok','n'],...(p.tanpa ? [] : [['Nilai Total','n']])],
+      rows:(s.data || []).map(r => [`<b>${escH(r.kode)}</b>`, escH(r.nama), escH(r.kategori), num(r.stok), ...(p.tanpa ? [] : [num(r.nilai_total)])]),
+      actions:`<div style="margin-top:12px;display:flex;gap:8px"><button class="p" data-go="stok">Lihat di Stok &amp; Aging</button><button id="cn2">Unggah file lain</button></div>` });
+  } catch(e){ $$('#pv').innerHTML = `<div class="card wr" style="margin-top:12px"><b>Data ${escH(label)} tersimpan</b>, tetapi pratinjau hasil gagal dibaca dari server: ${escH(explainErr(e))} Buka menu Stok &amp; Aging untuk memeriksa.<div style="margin-top:10px"><button id="cn2">Unggah file lain</button></div></div>`; }
+  $$('#cn2').onclick = () => { lastFile = null; viewUnggah(); }; lastFile = null;
 }
 
 
@@ -1294,10 +1585,11 @@ async function viewSales(){
     : '<div class="card wr">Belum ada data penjualan. Tanpa data ini, kolom <b>Status Berdasarkan Penjualan</b> menganggap semua part belum pernah terjual (Slow Moving).</div>';
   $$('#mn').innerHTML = `<div class="card"><h3 style="margin:0 0 4px">Unggah laporan Rincian Pesanan Penjualan</h3>
   <div class="meta">Ekspor langsung dari software akuntansi (.xlsx), sama seperti sheet &ldquo;Rincian Pesanan Penjualan&rdquo; di Excel Anda. Aplikasi hanya menyimpan <b>ringkasan per part</b> (tanggal transaksi terakhir, jumlah transaksi, qty per bulan), tanpa pelanggan dan tanpa harga. Setiap unggahan <b>menggantikan</b> data penjualan sebelumnya, jadi unggah laporan yang mencakup seluruh periode (mis. Jan 2025 sampai sekarang).</div>
+  ${fmtDetails('sales')}
   <div style="margin-top:10px">${cur}</div>
   <div class="drop" id="dz"><input type="file" id="sfl" accept=".xlsx,.xls" style="display:none"><button class="p" id="spk">Pilih file Excel penjualan</button><div style="margin-top:8px">atau seret file ke sini</div></div>
   <div id="pv"></div></div>`;
-  $$('#spk').onclick = () => $$('#sfl').click(); $$('#sfl').onchange = e => e.target.files[0] && readSales(e.target.files[0]);
+  $$('#spk').onclick = () => $$('#sfl').click(); $$('#sfl').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) readSales(f); };
   const dz = $$('#dz'); dz.ondragover = e => { e.preventDefault(); }; dz.ondrop = e => { e.preventDefault(); if (e.dataTransfer.files[0]) readSales(e.dataTransfer.files[0]); };
 }
 function toYMD(v){
@@ -1308,60 +1600,78 @@ function toYMD(v){
   if ((m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/))) return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
   return null;
 }
-function parseSales(wb){
-  const ws = wb.Sheets[wb.SheetNames[0]], rows = XLSX.utils.sheet_to_json(ws, {header:1, raw:true, defval:null});
-  const low = r => r.map(c => String(c ?? '').toLowerCase().replace(/\s+/g,' ').trim());
+function parseSales(S){
+  const rows = S.rows, low = r => (r || []).map(c => String(c ?? '').toLowerCase().replace(/\s+/g,' ').trim());
   const hi = rows.findIndex(r => { const h = low(r); return h.includes('tanggal') && h.some(c => /^kode( #| barang)?$/.test(c)); });
-  if (hi < 0) throw new Error('Judul kolom "Tanggal" dan "Kode #" tidak ditemukan. Pastikan ini laporan Rincian Pesanan Penjualan dari software akuntansi.');
+  if (hi < 0) throw upErr('Judul kolom "Tanggal" dan "Kode #" (atau "Kode Barang") tidak ditemukan dalam satu baris.', { where:`Sheet "${S.sheet}", seluruh baris (dicek ${num(rows.length)} baris)`, row:0,
+    hint:'Pastikan file adalah laporan Rincian Pesanan Penjualan dari Accurate dan laporannya ada di sheet pertama.' });
   const h = low(rows[hi]), idx = re => h.findIndex(c => re.test(c));
   const c = { tgl:idx(/^tanggal$/), kode:idx(/^kode( #| barang)?$/), nama:idx(/^nama barang$/), qty:idx(/^kuantitas$/), ship:idx(/pengiriman/) };
-  if (c.qty < 0) throw new Error('Kolom "Kuantitas" tidak ditemukan.');
+  if (c.qty < 0) throw upErr('Kolom "Kuantitas" tidak ditemukan.', { where:`Baris judul kolom (baris ${rowNo(S, hi)})`, row:hi, hint:'Tambahkan kolom Kuantitas saat mengekspor laporan dari Accurate.' });
   const warnings = []; if (c.ship < 0) warnings.push('Kolom "Nomor # Pengiriman Barang Terakhir" tidak ada: semua baris dihitung sebagai transaksi.');
-  const map = new Map(); let fileRows = 0, used = 0, dmin = null, dmax = null;
-  for (const r of rows.slice(hi + 1)){
-    const kode = String(r[c.kode] ?? '').trim(); if (!kode) continue; fileRows++;
-    if (c.ship >= 0 && !String(r[c.ship] ?? '').trim()) continue;            // hanya yang sudah ada pengiriman (aturan di Excel Anda)
-    const d = toYMD(r[c.tgl]); if (!d) continue; used++;
-    const q = Number(String(r[c.qty] ?? '0').replace(',', '.')) || 0, k = normKode(kode);
+  const map = new Map(), issues = []; let fileRows = 0, used = 0, noShip = 0, dmin = null, dmax = null;
+  for (let i = hi + 1; i < rows.length; i++){
+    const r = rows[i] || [], kode = String(r[c.kode] ?? '').trim(); if (!kode) continue; fileRows++;
+    if (c.ship >= 0 && !String(r[c.ship] ?? '').trim()){ noShip++; continue; }            // hanya yang sudah ada pengiriman (aturan di Excel Anda)
+    const d = toYMD(r[c.tgl]); if (!d){ issues.push({ row:i, col:c.tgl, colName:'Tanggal', val:r[c.tgl], why:'tanggal tidak terbaca, baris dilewati' }); continue; }
+    const qv = r[c.qty], q = qv == null || qv === '' ? 0 : typeof qv === 'number' ? qv : toNumID(qv);
+    if (!isFinite(q)) issues.push({ row:i, col:c.qty, colName:'Kuantitas', val:qv, why:'bukan angka, dianggap 0' });
+    used++; const k = normKode(kode), qq = isFinite(q) ? q : 0;
     let o = map.get(k); if (!o){ o = { kode_norm:k, kode, nama:c.nama >= 0 ? String(r[c.nama] ?? '').trim() : '', last_date:d, n_tx:0, qty_total:0, months:{} }; map.set(k, o); }
-    if (d > o.last_date) o.last_date = d; o.n_tx++; o.qty_total += q; const mo = d.slice(0,7); o.months[mo] = (o.months[mo] || 0) + q;
+    if (d > o.last_date) o.last_date = d; o.n_tx++; o.qty_total += qq; const mo = d.slice(0,7); o.months[mo] = (o.months[mo] || 0) + qq;
     if (!dmin || d < dmin) dmin = d; if (!dmax || d > dmax) dmax = d;
   }
-  if (!used) throw new Error('Tidak ada baris transaksi yang terbaca (tanggal atau kode kosong).');
-  return { fileRows, used, parts:[...map.values()], dmin, dmax, warnings };
+  if (noShip) warnings.push(`${num(noShip)} baris belum punya nomor pengiriman, tidak dihitung (sesuai aturan).`);
+  if (!used) throw upErr('Tidak ada baris transaksi yang bisa dipakai.', { where: issues.length ? `Mulai baris ${rowNo(S, issues[0].row)}` : `Mulai baris ${rowNo(S, hi + 1)}`, row: issues.length ? issues[0].row : hi, col: issues.length ? c.tgl : undefined, issues,
+    hint: noShip && !issues.length ? 'Semua baris belum punya nomor pengiriman.' : 'Pastikan kolom Tanggal dan Kode terisi. Tanggal harus berformat tanggal Excel atau dd/mm/yyyy.' });
+  return { fileRows, used, parts:[...map.values()], dmin, dmax, warnings, issues };
 }
 async function readSales(file){
   const pv = $$('#pv'); pv.innerHTML = '<div class="meta" style="margin-top:12px">Membaca file...</div>'; salesParsed = null; lastSalesFile = file;
+  let S = null;
   try {
-    const p = parseSales(XLSX.read(await file.arrayBuffer(), { type:'array', cellDates:true })); p.filename = file.name; salesParsed = p;
+    S = await readSheet(file, { dates:true });
+    const p = parseSales(S); p.filename = file.name; salesParsed = p;
     const top = [...p.parts].sort((a,b) => b.last_date.localeCompare(a.last_date)).slice(0, 8);
-    pv.innerHTML = `<h4 style="margin:16px 0 8px">Pratinjau (belum disimpan)</h4><div class="cards"><div class="card kpi"><span>Baris di file → dihitung transaksi</span><b>${num(p.fileRows)} → ${num(p.used)}</b></div>
+    pv.innerHTML = `<h4 style="margin:16px 0 8px">Pratinjau: ${escH(file.name)} (belum disimpan)</h4><div class="cards"><div class="card kpi"><span>Baris di file → dihitung transaksi</span><b>${num(p.fileRows)} → ${num(p.used)}</b></div>
     <div class="card kpi"><span>Part unik terjual</span><b>${num(p.parts.length)}</b></div>
     <div class="card kpi"><span>Rentang tanggal transaksi</span><b style="font-size:16px">${fmtD(p.dmin)} s/d ${fmtD(p.dmax)}</b></div>
     <div class="card kpi"><span>Tanggal transaksi terakhir</span><b style="font-size:18px">${fmtD(p.dmax)}</b></div></div>
     ${salesMeta ? `<div class="card">Data penjualan sebelumnya: ${num(salesMeta.parts)} part, s/d ${fmtD(salesMeta.date_max)}. Menyimpan akan <b>menggantikannya</b>.</div>` : ''}
-    ${p.warnings.length ? `<div class="card wr">${p.warnings.map(escH).join('<br>')}</div>` : ''}
+    ${p.warnings.length ? `<div class="card wr">${p.warnings.map(escH).join('<br>')}</div>` : ''}${issuesNote(S, p.issues, 'baris bermasalah')}
     <div class="tw"><table><thead><tr><th>Kode</th><th>Nama Barang</th><th>Transaksi terakhir</th><th class="n">Jml transaksi</th><th class="n">Qty total</th></tr></thead><tbody>
     ${top.map(r => `<tr><td>${escH(r.kode)}</td><td>${escH(r.nama)}</td><td>${fmtD(r.last_date)}</td><td class="n">${num(r.n_tx)}</td><td class="n">${num(r.qty_total)}</td></tr>`).join('')}</tbody></table></div>
-    <div style="margin-top:14px"><button class="p" id="sv">Simpan ke database</button> <button id="cn">Batal</button></div><div class="prog hide" id="pg"><i></i></div><div id="ps" class="meta" style="margin-top:6px"></div>`;
+    <div style="margin-top:14px"><button class="p" id="sv">Simpan ke database</button> <button id="cn">Batal</button></div><div class="prog hide" id="pg"><i></i></div><div id="ps" class="meta" style="margin-top:6px"></div><div id="res"></div>`;
     $$('#cn').onclick = viewSales; $$('#sv').onclick = saveSales;
-  } catch(e){ salesParsed = null; pv.innerHTML = `<div class="card txbad" style="margin-top:12px"><b>Tidak bisa diproses.</b><br>${escH(e.message)}</div>`; }
+  } catch(e){ salesParsed = null; pv.innerHTML = upFailHTML('sales', e, S); }
 }
 async function saveSales(){
-  const p = salesParsed; if (!p) return; $$('#sv').disabled = true; $$('#cn').disabled = true; $$('#pg').classList.remove('hide');
-  const bar = $$('#pg i'), st = $$('#ps');
+  const p = salesParsed; if (!p) return; $$('#sv').disabled = true; $$('#cn').disabled = true; $$('#pg').classList.remove('hide'); $$('#res').innerHTML = '';
+  const bar = $$('#pg i'), st = $$('#ps'), CH = 5000; let where = '', done = 0;
   try {
-    const CH = 1500;
     for (let i = 0; i < p.parts.length; i += CH){
-      const r = await sb.rpc('replace_sales_summary', { p_reset: i === 0, p_rows: p.parts.slice(i, i + CH) }); if (r.error) throw new Error(r.error.message);
-      const done = Math.min(i + CH, p.parts.length); bar.style.width = (done / p.parts.length * 100) + '%'; st.textContent = `Menyimpan ${num(done)} / ${num(p.parts.length)} part...`;
+      const e2 = Math.min(i + CH, p.parts.length);
+      where = p.parts.length > CH ? `Bagian ${i / CH + 1} dari ${Math.ceil(p.parts.length / CH)}: part ke-${num(i + 1)} s/d ${num(e2)}` : `Menyimpan ${num(p.parts.length)} part (sekali kirim)`;
+      const r = await sb.rpc('replace_sales_summary', { p_reset: i === 0, p_rows: p.parts.slice(i, e2) }); if (r.error) throw r.error;
+      done = e2; bar.style.width = (e2 / p.parts.length * 100) + '%'; st.textContent = `Menyimpan ${num(e2)} / ${num(p.parts.length)} part...`;
     }
+    where = 'Langkah akhir: mencatat info file (sales_meta)';
     const m = await sb.from('sales_meta').upsert({ id:1, file:p.filename, synced_at:new Date().toISOString(), rows_file:p.fileRows, rows_used:p.used, parts:p.parts.length, date_min:p.dmin, date_max:p.dmax, synced_by:me.id });
-    if (m.error) throw new Error(m.error.message);
-    auxLoaded = false;
-    st.innerHTML = '<span class="ok"><b>Selesai.</b></span> Data penjualan diperbarui (' + num(p.parts.length) + ' part). <a style="color:var(--pri);cursor:pointer" id="gs"><b>Lihat di Stok &amp; Aging</b></a>';
-    $$('#gs').onclick = () => go('stok'); $$('#sv').classList.add('hide'); $$('#cn').textContent = 'Unggah file lain'; $$('#cn').disabled = false;
-  } catch(e){ st.innerHTML = '<span class="txbad">Gagal menyimpan: ' + escH(e.message) + '. Coba lagi.</span>'; $$('#sv').disabled = false; $$('#cn').disabled = false; }
+    if (m.error) throw m.error;
+  } catch(err){
+    const state = done === 0 ? 'Data penjualan lama masih utuh (belum ada yang diganti).' : done < p.parts.length ? `Data di server baru berisi ${num(done)} dari ${num(p.parts.length)} part. Unggah ulang file ini agar lengkap.` : 'Data penjualan sudah tersimpan lengkap, hanya info nama file/tanggal yang belum diperbarui.';
+    st.textContent = ''; $$('#res').innerHTML = saveFailHTML({ where, err, state }); $$('#sv').disabled = false; $$('#cn').disabled = false; return;
+  }
+  auxLoaded = false; st.textContent = 'Memeriksa hasil di server...';
+  try {
+    const [n, s] = await Promise.all([srvCount('sales_summary'), sb.from('sales_summary').select('kode,nama,last_date,n_tx,qty_total').order('last_date', { ascending:false }).limit(10)]);
+    $$('#pv').innerHTML = doneHTML({ ok: n === p.parts.length, title:p.filename,
+      kpis:[['Part di server / di file', ...cocok(n, p.parts.length)], ['Transaksi dihitung', num(p.used)], ['Rentang tanggal', `${fmtD(p.dmin)} s/d ${fmtD(p.dmax)}`]],
+      note:'10 part dengan transaksi terbaru (data dari server):', head:[['Kode'],['Nama Barang'],['Transaksi terakhir'],['Jml transaksi','n'],['Qty total','n']],
+      rows:(s.data || []).map(r => [`<b>${escH(r.kode)}</b>`, escH(r.nama), fmtD(r.last_date), num(r.n_tx), num(r.qty_total)]),
+      actions:`<div style="margin-top:12px;display:flex;gap:8px"><button class="p" data-go="jual">Lihat di Penjualan</button><button class="p" data-go="stok">Lihat di Stok &amp; Aging</button><button id="cn2">Unggah file lain</button></div>` });
+  } catch(e){ $$('#pv').innerHTML = `<div class="card wr" style="margin-top:12px"><b>Data penjualan tersimpan</b>, tetapi pratinjau hasil gagal dibaca dari server: ${escH(explainErr(e))}<div style="margin-top:10px"><button id="cn2">Unggah file lain</button></div></div>`; }
+  $$('#cn2').onclick = viewSales;
 }
 
 /* ===================== DASHBOARD (untuk presentasi ke manajemen) ===================== */
@@ -1372,7 +1682,7 @@ async function viewDashboard(){
   if (!uploads.length) return $$('#mn').innerHTML = `<div class="card">Belum ada data stok. ${canWrite?'Unggah file Umur Persediaan di tab <b>Unggah Aging</b>.':''}</div>`;
   const latest = {}; uploads.forEach(u => { if (!latest[u.gudang]) latest[u.gudang] = u; });
   $$('#mn').innerHTML = `<div class="tabbar"><select id="dg"><option value="*">Semua gudang (data terbaru)</option>${myG.filter(g=>latest[g]).map(g=>`<option value="${g}">Gudang ${g}</option>`).join('')}</select>
-    <select id="dd" class="hide"></select><span class="sp"></span><button class="p" id="dp">Cetak / Simpan PDF</button></div><div id="dash"></div>`;
+    <select id="dd" class="hide"></select><span class="sp"></span><button class="p" id="dp">Download PDF</button></div><div id="dash"></div>`;
   const loadIt = async () => { $$('#dash').innerHTML = '<div class="meta">Memuat data...</div>';
     try { stockRows = await loadStockSet($$('#dg').value, $$('#dd').value); } catch(e){ return $$('#dash').innerHTML = '<div class="txbad">Gagal memuat: ' + escH(e.message) + '</div>'; }
     renderDash(); };
@@ -1380,7 +1690,7 @@ async function viewDashboard(){
     if (g === '*'){ sd.classList.add('hide'); sd.innerHTML = ''; } else { sd.classList.remove('hide'); sd.innerHTML = uploads.filter(u=>u.gudang===g).map(u=>`<option value="${u.id}">Per ${fmtD(u.as_of)}</option>`).join(''); }
     loadIt(); };
   $$('#dd').onchange = loadIt;
-  $$('#dp').onclick = () => { document.body.classList.add('pd'); setTimeout(() => window.print(), 250); };
+  $$('#dp').onclick = () => runPdf($$('#dp'), dashPdf);
   loadIt();
 }
 window.addEventListener('afterprint', () => document.body.classList.remove('pd'));
@@ -1400,7 +1710,7 @@ function renderDash(){
   const kpi = (l, v, s, cls='') => `<div class="card kpi"><span>${l}</span><b class="${cls}">${v}</b>${s?`<span>${s}</span>`:''}</div>`;
   const stTable = (o, ttl) => `<table class="mini"><thead><tr><th>${ttl}</th><th class="n">Item</th><th class="n">${unitLbl}</th><th class="n">%</th></tr></thead><tbody>${STAT.map(s => `<tr><td><i class="dot" style="background:${STAT_COL[s]}"></i>${s}</td><td class="n">${num(o[s].n)}</td><td class="n">${qty?num(o[s].v):rpS(o[s].v)}</td><td class="n">${(o[s].v/total*100).toFixed(1)}%</td></tr>`).join('')}</tbody></table>`;
   // kategori top 10
-  const cat = {}; rows.forEach(r => { const k = r.kategori || '(tanpa kategori)'; cat[k] = cat[k] || { tot:0, s:Object.fromEntries(STAT.map(x=>[x,0])) }; cat[k].tot += m(r); cat[k].s[r._ag] += m(r); });
+  const cat = {}; rows.forEach(r => { const k = r._kat; cat[k] = cat[k] || { tot:0, s:Object.fromEntries(STAT.map(x=>[x,0])) }; cat[k].tot += m(r); cat[k].s[r._ag] += m(r); });
   const topCat = Object.entries(cat).sort((a,b) => b[1].tot - a[1].tot).slice(0, 10);
   const buck = BK.map(b => rows.reduce((a,r) => a + (qty ? (r[b[0]]||0) : (r.nilai_satuan||0) * (r[b[0]]||0)), 0));
   // matriks
@@ -1411,8 +1721,15 @@ function renderDash(){
     `Status aging Slow Moving + Dead Stock: <b>${fv(sd)}</b> (${(sd/total*100).toFixed(0)}% dari total), <b>${num(A['Slow Moving'].n + A['Dead Stock'].n)}</b> Item.`,
     hasSales ? `<b>${num(never.length)}</b> Item (${fv(neverV)}, ${(neverV/total*100).toFixed(0)}%) <b>belum pernah terjual</b> pada data penjualan s/d ${fmtD(salesMeta.date_max)}.` : `Data penjualan belum diunggah, sehingga status penjualan belum bermakna (tab Unggah Penjualan).`,
     topCat[0] ? `Kategori terbesar: <b>${escH(topCat[0][0])}</b> (${fv(topCat[0][1].tot)}, ${(topCat[0][1].tot/total*100).toFixed(0)}%).` : ''].filter(Boolean);
+  const zeroN = stockRows.filter(r => r.stok <= 0).length;
+  const KP = [[qty?'Total unit di stok':'Nilai persediaan', fv(qty?units:total), qty?'':'hanya part yang ada stoknya', ''],
+    ['Part yang memiliki stok (item)', num(rows.length), qty?'':num(units)+' unit', ''],
+    [(qty?'Unit':'Nilai')+' umur > 120 hari', fv(old), (old/(buck.reduce((a,b)=>a+b,0)||1)*100).toFixed(1)+'% dari ber-umur', 'txbad'],
+    ['Slow + Dead Stock (aging)', fv(sd), (sd/total*100).toFixed(1)+'% dari total', 'wr'],
+    ['Part stok 0 (perlu reorder)', num(zeroN), 'tidak dihitung dalam nilai', 'txbad']];
+  const RULE = 'Aturan status: <b>Aging</b> = Slow bila ada stok umur &gt;120 hari, Medium bila ada stok 91&ndash;120 hari, selain itu Fast; Dead Stock = ditandai manual. <b>Penjualan</b> = Fast bila transaksi terakhir ≤ 90 hari, Medium ≤ 120 hari, Slow bila lebih lama atau belum pernah terjual (dihitung terhadap tanggal data stok). Nilai persediaan hanya menghitung part yang ada stoknya; part stok 0 ditandai untuk reorder.';
   $$('#dash').innerHTML = `<div class="dtitle"><h2 style="margin:0">Dashboard Persediaan Sparepart</h2><div class="meta">${sub}${qty?' &middot; <b>tanpa nilai Rupiah (berbasis unit)</b>':''}</div></div>
-  <div class="cards">${kpi(qty?'Total unit di stok':'Nilai persediaan', fv(qty?units:total), qty?'':'acuan: Nilai Total file Aging')}${kpi('Part yang memiliki stok (item)', num(rows.length), qty?'':num(units)+' unit')}${kpi((qty?'Unit':'Nilai')+' umur &gt; 120 hari', fv(old), (old/(buck.reduce((a,b)=>a+b,0)||1)*100).toFixed(1)+'% dari ber-umur', 'txbad')}${kpi('Slow + Dead Stock (aging)', fv(sd), (sd/total*100).toFixed(1)+'% dari total', 'wr')}</div>
+  <div class="cards">${KP.map(k => kpi(escH(k[0]), k[1], k[2], k[3])).join('')}</div>
   <div class="card"><b>Ringkasan</b><ul class="ins">${ins.map(i=>`<li>${i}</li>`).join('')}</ul></div>
   <div class="dgrid">
     <div class="card"><b>Status berdasarkan Aging</b><div class="chbox"><canvas id="c1"></canvas></div>${stTable(A,'Status')}</div>
@@ -1425,12 +1742,17 @@ function renderDash(){
     <div class="card"><b>Matriks status: Aging (baris) &times; Penjualan (kolom)</b><div class="meta" style="margin:2px 0 6px">Jumlah Item dan ${qty?'unit':'nilai'}. Sel merah di kanan bawah (Slow menurut aging <i>dan</i> penjualan) adalah kandidat utama untuk ditinjau.</div>
       <table class="mini"><thead><tr><th></th>${STAT.map(s=>`<th class="n">${s}</th>`).join('')}</tr></thead><tbody>${STAT.map(a => `<tr><td><i class="dot" style="background:${STAT_COL[a]}"></i>${a}</td>${STAT.map(s => `<td class="n ${(a==='Slow Moving'||a==='Dead Stock')&&(s==='Slow Moving'||s==='Dead Stock')?'hot':''}">${num(mx[a][s].n)}<small class="meta" style="display:block">${qty?num(mx[a][s].v):rpS(mx[a][s].v)}</small></td>`).join('')}</tr>`).join('')}</tbody></table></div>
     <div class="card"><b>10 part Slow / Dead Stock (aging) ${qty?'dengan unit':'dengan nilai'} terbesar</b>
-      <table class="mini"><thead><tr><th>Kode</th><th>Nama</th><th class="n">${qty?'Stok':'Nilai'}</th><th>Penjualan</th></tr></thead><tbody>${top10.map(r => `<tr><td><b>${escH(r.kode)}</b></td><td>${escH(r.nama)}</td><td class="n">${qty?num(r.stok):rpS(r.nilai_total)}</td><td>${stBadge(r._sl)}</td></tr>`).join('') || '<tr><td colspan="4" class="meta">Tidak ada.</td></tr>'}</tbody></table></div>
+      <table class="mini"><thead><tr><th>Gd</th><th>Kode</th><th>Nama</th><th class="n">${qty?'Stok':'Nilai'}</th><th>Penjualan</th></tr></thead><tbody>${top10.map(r => `<tr><td>${r.gudang}</td><td><b>${escH(r.kode)}</b></td><td>${escH(r.nama)}</td><td class="n">${qty?num(r.stok):rpS(r.nilai_total)}</td><td>${stBadge(r._sl)}</td></tr>`).join('') || '<tr><td colspan="5" class="meta">Tidak ada.</td></tr>'}</tbody></table></div>
   </div>
-  <div class="meta" style="margin-top:6px">Aturan status: <b>Aging</b> = Slow bila ada stok umur &gt;120 hari, Medium bila ada stok 91&ndash;120 hari, selain itu Fast; Dead Stock = ditandai manual. <b>Penjualan</b> = Fast bila transaksi terakhir ≤ 90 hari, Medium ≤ 120 hari, Slow bila lebih lama atau belum pernah terjual (dihitung terhadap tanggal data stok).</div>`;
+  <div class="meta" style="margin-top:6px">${RULE}</div>`;
+  dashPdfData = { sub: plainTxt(sub) + (qty ? ' · tanpa nilai Rupiah (berbasis unit)' : ''), kpis: KP, ins: ins.map(plainTxt), rule: plainTxt(RULE),
+    charts: [['c1',0],['c2',0],['c3',0],['c4',0],['c5',1]].filter(([id]) => document.getElementById(id)).map(([id, full]) => ({ id, full, title: document.getElementById(id).closest('.card').querySelector('b').textContent })),
+    mx: { title:'Matriks status: Aging (baris) x Penjualan (kolom)', head:['Aging \\ Penjualan', ...STAT], body: STAT.map(a => [a, ...STAT.map(s => `${num(mx[a][s].n)} item\n${qty ? num(mx[a][s].v) + ' unit' : rpS(mx[a][s].v)}`)]) },
+    top: { title:`10 part Slow / Dead Stock (aging) dengan ${qty?'unit':'nilai'} terbesar`, head:['Gd','Kode','Nama', qty?'Stok':'Nilai','Status Penjualan'], body: top10.map(r => [r.gudang, r.kode, r.nama, qty ? num(r.stok) : rpS(r.nilai_total), r._sl]) } };
   if (typeof Chart === 'undefined'){ $$('#dash').insertAdjacentHTML('afterbegin', '<div class="card wr">Pustaka grafik tidak termuat (cek folder lib/chart.umd.min.js di GitHub).</div>'); return; }
   Chart.defaults.font.family = 'Segoe UI, system-ui, sans-serif'; Chart.defaults.animation = false;
-  const fmtTip = c => ` ${c.label || c.dataset.label}: ${qty ? num(c.parsed.y ?? c.parsed.x ?? c.parsed) + ' unit' : rpS(c.parsed.y ?? c.parsed.x ?? c.parsed)}`;
+  const fmtTip = c => { const v = typeof c.parsed === 'number' ? c.parsed : c.chart.options.indexAxis === 'y' ? c.parsed.x : c.parsed.y;   // grafik horizontal: nilai di sumbu x
+    return ` ${c.chart.data.datasets.length > 1 ? c.dataset.label : c.label}: ${qty ? num(v) + ' unit' : rpS(v)}`; };
   const base = { responsive:true, maintainAspectRatio:false, plugins:{ legend:{ position:'bottom', labels:{ boxWidth:12 } }, tooltip:{ callbacks:{ label:fmtTip } } } };
   const money = v => qty ? num(v) : (Math.abs(v) >= 1e9 ? (v/1e9).toFixed(1) + ' M' : Math.abs(v) >= 1e6 ? (v/1e6).toFixed(0) + ' jt' : num(v));
   const add = (id, cfg) => { const el = document.getElementById(id); if (el) dashCharts.push(new Chart(el, cfg)); };
@@ -1439,6 +1761,362 @@ function renderDash(){
   add('c3', { type:'bar', data:{ labels:BK.map(b=>b[1]), datasets:[{ label:unitLbl, data:buck, backgroundColor:BK.map(b=>b[2]) }] }, options:{ ...base, plugins:{ ...base.plugins, legend:{ display:false } }, scales:{ y:{ ticks:{ callback:money } } } } });
   add('c4', { type:'bar', data:{ labels:topCat.map(c=>c[0].length>26?c[0].slice(0,25)+'…':c[0]), datasets:STAT.map(s=>({ label:s, data:topCat.map(c=>c[1].s[s]), backgroundColor:STAT_COL[s] })) }, options:{ ...base, indexAxis:'y', scales:{ x:{ stacked:true, ticks:{ callback:money } }, y:{ stacked:true } } } });
   if (gset.length > 1) add('c5', { type:'bar', data:{ labels:gset.map(g=>'Gudang '+g), datasets:STAT.map(s=>({ label:s, data:gset.map(g=>rows.filter(r=>r.gudang===g&&r._ag===s).reduce((a,r)=>a+m(r),0)), backgroundColor:STAT_COL[s] })) }, options:{ ...base, scales:{ x:{ stacked:true }, y:{ stacked:true, ticks:{ callback:money } } } } });
+}
+
+/* ===================== PDF: Stok & Aging (sesuai filter yang tampil) ===================== */
+async function exportStokPdf(){
+  const qty = stockRows.length > 0 && stockRows.every(r => r._nv), cols = colsFor(qty), rows = sortedStok(filteredStok(), cols);
+  const vr = rows.filter(r => r.stok > 0), tot = vr.reduce((a, r) => a + (qty ? r.stok : (r.nilai_total || 0)), 0);
+  const optTxt = s => $$(s) && $$(s).value ? $$(s).selectedOptions[0].text : '';
+  const f = [optTxt('#sg') || $$('#sg').selectedOptions[0].text, $$('#sd').classList.contains('hide') ? '' : optTxt('#sd'),
+    ...['#sc','#ss','#fz','#fa','#fs'].map(optTxt), $$('#sq').value && `Cari "${$$('#sq').value}"`].filter(Boolean);
+  const head = ['Gd','Part Number','Nama Barang','Kategori','Sub-Kategori','Stok',...(qty ? [] : ['Nilai Satuan','Nilai Total']),'Trx Terakhir','Status Aging','Status Penjualan','Keterangan'];
+  const body = rows.map(r => [r.gudang, r.kode, r.nama, r._kat, r._sub, num(r.stok), ...(qty ? [] : [num(r.nilai_satuan), num(r.nilai_total)]),
+    r._last ? fmtD(r._last) : '-', r._ag || '-', r._sl,
+    [r.stok <= 0 ? 'REORDER' + (otherWh(r) ? ' (ada di ' + otherWh(r) + ')' : '') : '', r._dead ? 'Dead Stock' : ''].filter(Boolean).join('; ')]);
+  const hl = new Set(rows.map((r, i) => r.stok <= 0 ? i : -1).filter(i => i >= 0));
+  const foot = [['', '', `Part ber-stok: ${num(vr.length)} · Stok 0: ${num(rows.length - vr.length)}`, '', '', num(vr.reduce((a, r) => a + r.stok, 0)), ...(qty ? [] : ['', num(tot)]), '', '', '', '']];
+  const doc = await pdfDoc(), y = await pdfKop(doc, 'Laporan Stok & Aging',
+    `${f.join(' · ')} · ${num(rows.length)} baris · Nilai persediaan (hanya part yang ada stoknya): ${qty ? num(tot) + ' unit' : rp(tot)} · Baris merah = stok 0, perlu reorder`);
+  pdfGrid(doc, y + 3, { head, body, foot, right: qty ? [5] : [5, 6, 7], hl, fontSize: 7 });
+  pdfFinish(doc, `stp-stok-aging-${dayKey(new Date())}.pdf`);
+}
+
+/* ===================== PDF: Dashboard (grafik + tabel) ===================== */
+let dashPdfData = null;
+async function dashPdf(){
+  const D = dashPdfData; if (!D) return;
+  dashCharts.forEach(c => { try { c.tooltip.setActiveElements([], { x:0, y:0 }); c.update('none'); } catch(e){} });   // tooltip tidak ikut tercetak
+  const doc = await pdfDoc(), W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 12;
+  let y = await pdfKop(doc, 'Dashboard Persediaan Sparepart', D.sub);
+  // kartu KPI
+  y += 3; const n = D.kpis.length, gap = 3, bw = (W - 2 * M - gap * (n - 1)) / n;
+  const COL = { txbad:[180,35,24], wr:[154,91,0], '':[28,39,51] };
+  D.kpis.forEach((k, i) => { const x = M + i * (bw + gap);
+    doc.setDrawColor(217,223,231); doc.setLineWidth(0.2); doc.roundedRect(x, y, bw, 17, 1.5, 1.5, 'S');
+    doc.setFont('helvetica','normal'); doc.setFontSize(7); doc.setTextColor(102,117,138); doc.text(pdfTxt(plainTxt(k[0])), x + 3, y + 5);
+    doc.setFont('helvetica','bold'); doc.setFontSize(12); doc.setTextColor(...(COL[k[3] || ''] || COL[''])); doc.text(pdfTxt(plainTxt(k[1])), x + 3, y + 11);
+    doc.setFont('helvetica','normal'); doc.setFontSize(6.5); doc.setTextColor(102,117,138); doc.text(pdfTxt(plainTxt(k[2] || '')), x + 3, y + 15); });
+  y += 23; doc.setTextColor(0);
+  // ringkasan
+  doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.text('Ringkasan', M, y); y += 4; doc.setFont('helvetica','normal'); doc.setFontSize(8);
+  D.ins.forEach(t => { const L = doc.splitTextToSize('- ' + pdfTxt(t), W - 2 * M - 2); doc.text(L, M + 1, y); y += L.length * 3.6; });
+  y += 3;
+  // grafik: 2 per baris, grafik per gudang selebar halaman
+  const cw = (W - 2 * M - 6) / 2; let col = 0, rowH = 0;
+  for (const c of D.charts){
+    const cv = document.getElementById(c.id); if (!cv) continue;
+    const w = c.full ? W - 2 * M : cw, ratio = cv.height / cv.width, h = Math.min(w * ratio, c.full ? 58 : 70), ww = h / ratio;
+    if (c.full && col){ y += rowH; col = 0; rowH = 0; }
+    if (y + h + 7 > H - 16){ doc.addPage(); y = M; col = 0; rowH = 0; }
+    const x = M + (c.full ? 0 : col * (cw + 6));
+    doc.setFont('helvetica','bold'); doc.setFontSize(8.5); doc.setTextColor(0); doc.text(pdfTxt(c.title), x, y + 3);
+    doc.addImage(cv.toDataURL('image/png'), 'PNG', x, y + 5, ww, h);
+    rowH = Math.max(rowH, h + 9);
+    if (c.full || col === 1){ y += rowH; col = 0; rowH = 0; } else col = 1;
+  }
+  if (col) y += rowH;
+  const tbl = (title, head, body, right) => { if (y + 35 > H - 16){ doc.addPage(); y = M; }
+    doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.setTextColor(0); doc.text(pdfTxt(title), M, y + 3); y = pdfGrid(doc, y + 5, { head, body, right }) + 7; };
+  tbl(D.mx.title, D.mx.head, D.mx.body, [1, 2, 3, 4]);
+  tbl(D.top.title, D.top.head, D.top.body, [3]);
+  doc.setFontSize(7); doc.setTextColor(102,117,138);
+  const L = doc.splitTextToSize(pdfTxt(D.rule), W - 2 * M); if (y + L.length * 3 > H - 16){ doc.addPage(); y = M; } doc.text(L, M, y);
+  pdfFinish(doc, `stp-dashboard-${dayKey(new Date())}.pdf`);
+}
+
+/* ===================== PENJUALAN: harga jual (pricelist) + stok + penjualan terakhir ===================== */
+let jualRows = [], jualAsOf = '', sortJ = { k:'harga', dir:-1 }, pageJ = { size:100, n:0 };
+const isIDR = p => !p || !p.mata_uang || /^(idr|rp\.?)$/i.test(String(p.mata_uang).trim());
+async function loadPrice(){
+  const [m, p] = await Promise.all([sb.from('pricelist_meta').select('*').maybeSingle(), fetchAll(() => sb.from('pricelist').select('*').order('kode_norm'))]);
+  if (m.error) throw m.error; priceMeta = m.data || null; priceMap = new Map(p.map(r => [r.kode_norm, r])); priceLoaded = true;
+}
+function buildJual(){
+  const m = new Map();
+  jualAsOf = stockRows.reduce((a, r) => String(r.as_of) > a ? String(r.as_of).slice(0, 10) : a, '');
+  const ref = Date.parse(jualAsOf || dayKey(new Date()));
+  const get = (k, kode, nama, asal) => m.get(k) || (m.set(k, { k, kode, nama, asal, stok:0, wh:{}, nv:0, ns:0, price:null }), m.get(k));
+  stockRows.forEach(r => { const o = get(r._k, r.kode, r.nama, r.kategori), s = Math.max(0, r.stok || 0);
+    o.stok += s; o.wh[r.gudang] = (o.wh[r.gudang] || 0) + s; if (!o.asal && r.kategori) o.asal = r.kategori;
+    if (!r._nv && s > 0){ o.nv += r.nilai_total || 0; o.ns += s; } });
+  priceMap.forEach(p => { const o = get(p.kode_norm, p.kode, p.nama, ''); o.price = p; if (!o.nama) o.nama = p.nama; });
+  jualRows = [...m.values()].map(o => {
+    const c = catOf(o.k, o.asal), sale = salesMap.get(o.k), last = sale ? sale.last_date : null, dead = !!(flagMap.get(o.k) || {}).dead_stock;
+    const days = last ? Math.round((ref - Date.parse(String(last).slice(0, 10))) / 864e5) : null;
+    const harga = o.price && o.price.harga != null ? +o.price.harga : null, hpp = o.ns && o.nv > 0 ? o.nv / o.ns : null, idr = isIDR(o.price);
+    return { ...o, kat: c.k, sub: c.s, last, days, ntx: sale ? sale.n_tx : 0, qtx: sale ? +sale.qty_total : 0, harga, hpp,
+      margin: harga && hpp != null && idr ? (harga - hpp) / harga * 100 : null, potensi: harga != null && idr ? harga * o.stok : 0,
+      sl: dead ? 'Dead Stock' : days == null ? 'Slow Moving' : days <= 90 ? 'Fast Moving' : days <= 120 ? 'Medium Moving' : 'Slow Moving' };
+  });
+}
+async function viewJual(){
+  $$('#mn').innerHTML = '<div class="meta">Memuat...</div>';
+  let perr = '';
+  try { await loadUploads(); await loadAux(true); stockRows = uploads.length ? await loadStockSet('*') : []; }
+  catch(e){ return $$('#mn').innerHTML = '<div class="card txbad">Gagal memuat: ' + escH(e.message) + '</div>'; }
+  try { await loadPrice(); }
+  catch(e){ priceMap = new Map(); priceMeta = null; perr = needSql(e) ? 'Tabel pricelist belum dibuat di database. Admin perlu menjalankan file SQL migrasi (migrations/2026-11-26-pricelist-kategori.sql) di Supabase.' : 'Pricelist gagal dimuat: ' + e.message; }
+  buildJual();
+  const info = [
+    perr ? `<span class="txbad">${escH(perr)}</span>` : priceMeta ? `Pricelist: <b>${escH(priceMeta.file)}</b> &middot; diunggah ${fmtDT(priceMeta.synced_at)} &middot; ${num(priceMeta.items)} part`
+      : `<span class="wr">Pricelist belum diunggah${canWrite ? ' (tab <b>Unggah Master</b>)' : ''}: kolom Harga Jual masih kosong.</span>`,
+    uploads.length ? `Stok: data Aging terbaru tiap gudang (per ${fmtD(jualAsOf)}), sama dengan menu Stok &amp; Aging` : '<span class="wr">Data stok belum ada (tab Unggah Aging).</span>',
+    salesMeta ? `Transaksi penjualan: ${fmtD(salesMeta.date_min)} s/d ${fmtD(salesMeta.date_max)}` : '<span class="wr">Transaksi penjualan belum diunggah (tab Unggah Penjualan): tanggal penjualan terakhir masih kosong.</span>',
+    catErr ? `<span class="wr">${escH(catErr)}</span>` : ''].filter(Boolean);
+  const cats = [...new Set(jualRows.map(r => r.kat))].sort((a, b) => a.localeCompare(b, 'id'));
+  $$('#mn').innerHTML = `<div class="card meta" style="line-height:1.7">${info.join('<br>')}</div>
+  <div class="tabbar"><input id="jq" placeholder="Cari part number / nama..."><select id="jk"><option value="">Semua kategori</option>${cats.map(c => `<option>${escH(c)}</option>`).join('')}</select><select id="js"></select>
+  <select id="jh"><option value="">Harga: semua</option><option value="ada">Ada harga jual</option><option value="belum">Belum ada harga</option></select>
+  <select id="jz"><option value="">Stok: semua</option><option value="ada">Ada stok</option><option value="nol">Stok 0 (perlu reorder)</option></select>
+  <select id="jf"><option value="">Status Penjualan: semua</option>${STAT.map(s => `<option>${s}</option>`).join('')}</select>
+  <span class="sp"></span><button id="jx">Ekspor CSV</button><button class="p" id="jp">Download PDF</button></div>
+  <div id="jkp"></div><div id="jtw"></div>`;
+  const re = () => { pageJ.n = 0; renderJual(); };
+  const subs = () => { const k = $$('#jk').value, cur = $$('#js').value, s = [...new Set(jualRows.filter(r => !k || r.kat === k).map(r => r.sub))].sort((a, b) => a.localeCompare(b, 'id'));
+    $$('#js').innerHTML = '<option value="">Semua sub-kategori</option>' + s.map(x => `<option ${x === cur ? 'selected' : ''}>${escH(x)}</option>`).join(''); };
+  subs();
+  $$('#jq').oninput = re; $$('#jk').onchange = () => { subs(); re(); }; ['#js','#jh','#jz','#jf'].forEach(s => $$(s).onchange = re);
+  $$('#jx').onclick = exportJualCsv; $$('#jp').onclick = () => runPdf($$('#jp'), exportJualPdf);
+  renderJual();
+}
+function filteredJual(){
+  const q = $$('#jq').value.toLowerCase(), k = $$('#jk').value, s = $$('#js').value, h = $$('#jh').value, z = $$('#jz').value, f = $$('#jf').value;
+  return jualRows.filter(r => (!k || r.kat === k) && (!s || r.sub === s) && (!h || (h === 'ada') === (r.harga != null)) && (!z || (z === 'ada') === (r.stok > 0))
+    && (!f || r.sl === f) && (!q || (r.kode + ' ' + (r.nama || '')).toLowerCase().includes(q)));
+}
+const JCOLS = [['kode','Part Number','s',r=>r.kode],['nama','Nama Barang','s',r=>r.nama],['kat','Kategori','s',r=>r.kat],['sub','Sub-Kategori','s',r=>r.sub],
+  ['harga','Harga Jual','n',r=>r.harga],['stok','Stok','n',r=>r.stok],['hpp','Nilai Satuan (HPP)','n',r=>r.hpp],['margin','Margin','n',r=>r.margin],
+  ['last','Penjualan Terakhir','c',r=>r.last],['ntx','Jml Transaksi','n',r=>r.ntx],['sl','Status Penjualan','c',r=>STAT.indexOf(r.sl)]];
+const jCols = () => { const hpp = jualRows.some(r => r.hpp != null); return JCOLS.filter(c => hpp || !['hpp','margin'].includes(c[0])); };
+function sortedJual(rows){
+  const c = JCOLS.find(x => x[0] === sortJ.k) || JCOLS[4], empty = v => v == null || v === '';
+  return rows.sort((a, b) => { const x = c[3](a), y = c[3](b); if (empty(x) !== empty(y)) return empty(x) ? 1 : -1; return cmpV(x, y) * sortJ.dir || cmpV(a.kode, b.kode); });
+}
+const whChips = wh => { const e = Object.entries(wh || {}).sort(); return e.length ? `<div class="whs" style="justify-content:flex-end;margin-left:auto">${e.map(([g, v]) => `<span class="wh ${v > 0 ? 'on' : ''}" title="Gudang ${g}">${g}: <b>${num(v)}</b></span>`).join('')}</div>` : ''; };
+const hargaTxt = r => r.harga == null ? '' : numP(r.harga) + (isIDR(r.price) ? '' : ' ' + r.price.mata_uang);
+function renderJual(){
+  const rows = sortedJual(filteredJual()), cols = jCols();
+  const withP = rows.filter(r => r.harga != null), zero = rows.filter(r => r.stok <= 0), pot = rows.reduce((a, r) => a + r.potensi, 0);
+  $$('#jkp').innerHTML = `<div class="cards"><div class="card kpi"><span>Part ditampilkan</span><b>${num(rows.length)}</b><span>gabungan pricelist &amp; data stok</span></div>
+   <div class="card kpi"><span>Part dengan harga jual</span><b>${num(withP.length)}</b><span>${num(rows.length - withP.length)} belum ada harga</span></div>
+   <div class="card kpi"><span>Part stok 0 (perlu reorder)</span><b class="txbad">${num(zero.length)}</b><span>${num(zero.filter(r => r.harga != null).length)} di antaranya ada di pricelist</span></div>
+   <div class="card kpi"><span>Potensi nilai jual stok</span><b>${rpS(pot)}</b><span>harga jual &times; stok (harga Rupiah)</span></div></div>`;
+  const size = pageJ.size || rows.length || 1, pages = Math.max(1, Math.ceil(rows.length / size)); if (pageJ.n >= pages) pageJ.n = pages - 1;
+  const vis = rows.slice(pageJ.n * size, pageJ.n * size + size);
+  const C = {
+    kode: r => `<b>${escH(r.kode)}</b>`, nama: r => escH(r.nama),
+    kat: r => `<span title="Kategori Accurate: ${escH(r.asal || '-')}">${escH(r.kat)}</span>`, sub: r => escH(r.sub),
+    harga: r => r.harga != null ? `<b>${escH(hargaTxt(r))}</b>${r.price.satuan ? `<small class="meta" style="display:block">per ${escH(r.price.satuan)}</small>` : ''}` : '<span class="meta">belum ada</span>',
+    stok: r => (r.stok > 0 ? `<b>${num(r.stok)}</b>` : '<b class="txbad">0</b><span class="bd fu-bad reo">Reorder</span>') + whChips(r.wh),
+    hpp: r => r.hpp != null ? num(Math.round(r.hpp)) : '<span class="meta">-</span>',
+    margin: r => r.margin == null ? '<span class="meta">-</span>' : `<b class="${r.margin < 0 ? 'txbad' : r.margin < 10 ? 'wr' : 'ok'}">${r.margin.toLocaleString('id-ID', { maximumFractionDigits:1 })}%</b>`,
+    last: r => r.last ? `${fmtD(r.last)}<small class="meta" style="display:block">${num(r.days)} hari lalu</small>` : `<span class="meta">${salesMeta ? 'Belum pernah terjual' : '-'}</span>`,
+    ntx: r => r.ntx ? `${num(r.ntx)}<small class="meta" style="display:block">qty ${num(r.qtx)}</small>` : '<span class="meta">0</span>',
+    sl: r => stBadge(r.sl) };
+  $$('#jtw').innerHTML = `<div class="tabbar" style="margin-bottom:6px"><span class="meta">Menampilkan ${num(vis.length)} dari ${num(rows.length)} part. Klik judul kolom untuk mengurutkan. Status penjualan dihitung terhadap tanggal data stok.</span><span class="sp"></span>
+    <label style="display:flex;gap:6px;align-items:center;margin:0">Baris per halaman <select id="jps" style="width:auto">${[50,100,200,500,0].map(n => `<option value="${n}" ${pageJ.size === n ? 'selected' : ''}>${n || 'Semua'}</option>`).join('')}</select></label>
+    <button id="jpp" ${pageJ.n <= 0 ? 'disabled' : ''}>&larr;</button><span class="meta">Hal ${pageJ.n + 1} / ${pages}</span><button id="jpn" ${pageJ.n >= pages - 1 ? 'disabled' : ''}>&rarr;</button></div>
+    <div class="tw tw-scroll"><table class="st" style="min-width:1250px"><thead><tr>${cols.map(c => `<th class="${c[2] === 'n' ? 'n ' : c[2] === 'c' ? 'ctr ' : ''}sortable${c[0] === sortJ.k ? (sortJ.dir > 0 ? ' asc' : ' desc') : ''}" data-k="${c[0]}">${c[1]}</th>`).join('')}</tr></thead><tbody>
+    ${vis.map(r => `<tr class="${r.stok <= 0 ? 'zero' : ''}">${cols.map(c => `<td class="${c[2] === 'n' ? 'n' : c[2] === 'c' ? 'ctr' : ''}">${C[c[0]](r)}</td>`).join('')}</tr>`).join('')
+      || `<tr><td colspan="${cols.length}" class="empty">Tidak ada data.</td></tr>`}</tbody></table></div>`;
+  document.querySelectorAll('#jtw th.sortable').forEach(th => th.onclick = () => { const k = th.dataset.k; sortJ = sortJ.k === k ? { k, dir:-sortJ.dir } : { k, dir:(JCOLS.find(c => c[0] === k)[2] === 's' ? 1 : -1) }; renderJual(); });
+  $$('#jps').onchange = e => { pageJ.size = +e.target.value; pageJ.n = 0; renderJual(); };
+  $$('#jpp').onclick = () => { pageJ.n--; renderJual(); }; $$('#jpn').onclick = () => { pageJ.n++; renderJual(); };
+}
+function exportJualCsv(){
+  const rows = sortedJual(filteredJual()), G = [...new Set(rows.flatMap(r => Object.keys(r.wh)))].sort();
+  csvDownload('penjualan-pricelist-' + dayKey(new Date()) + '.csv',
+    ['Part Number','Nama Barang','Kategori Accurate','Kategori','Sub-Kategori','Harga Jual','Mata Uang','Satuan','Stok Total',...G.map(g => 'Stok ' + g),'Perlu Reorder','Nilai Satuan (HPP)','Margin %','Penjualan Terakhir','Hari Sejak Penjualan','Jml Transaksi','Qty Terjual','Status Penjualan'],
+    rows.map(r => [r.kode, r.nama, r.asal, r.kat, r.sub, r.harga ?? '', r.price?.mata_uang || '', r.price?.satuan || '', r.stok, ...G.map(g => r.wh[g] ?? ''), r.stok <= 0 ? 'Ya' : '',
+      r.hpp != null ? Math.round(r.hpp) : '', r.margin != null ? r.margin.toFixed(1) : '', r.last || '', r.days ?? '', r.ntx, r.qtx, r.sl]));
+}
+async function exportJualPdf(){
+  const rows = sortedJual(filteredJual()), hpp = jCols().some(c => c[0] === 'hpp');
+  const optTxt = s => $$(s).value ? $$(s).selectedOptions[0].text : '';
+  const f = [...['#jk','#js','#jh','#jz','#jf'].map(optTxt), $$('#jq').value && `Cari "${$$('#jq').value}"`].filter(Boolean);
+  const head = ['Part Number','Nama Barang','Kategori','Sub-Kategori','Harga Jual','Stok','Per Gudang',...(hpp ? ['HPP','Margin'] : []),'Penjualan Terakhir','Jml Trx','Status Penjualan','Ket'];
+  const body = rows.map(r => [r.kode, r.nama, r.kat, r.sub, r.harga != null ? hargaTxt(r) + (r.price.satuan ? ' /' + r.price.satuan : '') : '-', num(r.stok),
+    Object.entries(r.wh).sort().map(([g, v]) => `${g}:${num(v)}`).join(' '), ...(hpp ? [r.hpp != null ? num(Math.round(r.hpp)) : '-', r.margin != null ? r.margin.toFixed(1) + '%' : '-'] : []),
+    r.last ? `${fmtD(r.last)} (${num(r.days)} hr)` : (salesMeta ? 'Belum pernah' : '-'), num(r.ntx), r.sl, r.stok <= 0 ? 'REORDER' : '']);
+  const hl = new Set(rows.map((r, i) => r.stok <= 0 ? i : -1).filter(i => i >= 0));
+  const pot = rows.reduce((a, r) => a + r.potensi, 0);
+  const doc = await pdfDoc(), y = await pdfKop(doc, 'Laporan Penjualan & Pricelist',
+    `${f.length ? f.join(' · ') + ' · ' : ''}${num(rows.length)} part · ada harga: ${num(rows.filter(r => r.harga != null).length)} · stok 0: ${num(hl.size)} · potensi nilai jual stok: ${rp(pot)}`
+    + ` · Stok per ${fmtD(jualAsOf)}${priceMeta ? ' · Pricelist: ' + priceMeta.file : ''}${salesMeta ? ' · Penjualan s/d ' + fmtD(salesMeta.date_max) : ''} · Baris merah = stok 0, perlu reorder`);
+  pdfGrid(doc, y + 3, { head, body, right: hpp ? [4, 5, 7, 8, 10] : [4, 5, 8], hl, fontSize: 7 });
+  pdfFinish(doc, `stp-penjualan-pricelist-${dayKey(new Date())}.pdf`);
+}
+
+/* ===================== UNGGAH MASTER: Pricelist & Kategori ===================== */
+const RX_KODE = /^(kode( barang| item| part)?( #)?|part ?(no\.?|number|#)|no\.? ?part|p\/n|pn|item ?(code|no\.?))$/;
+// field: [kunci, label, wajib, [pola judul kolom, urut prioritas], pola yang dikecualikan]
+const MASTER = {
+  P: { label:'Pricelist', rpc:'replace_pricelist', meta:'pricelist_meta',
+    fields:[['kode','Part Number',1,[RX_KODE]], ['nama','Nama / Deskripsi',0,[/^(nama( barang| item| part)?|deskripsi( barang)?|description|item name|part name)$/]],
+      ['harga','Harga Jual',1,[/harga ?jual|selling|price ?list|pricelist|list price/, /^(harga|price|hrg)\b/], /beli|cost|hpp|modal|pokok|purchase/],
+      ['satuan','Satuan',0,[/^(satuan|unit|uom)$/]], ['mata_uang','Mata Uang',0,[/^(mata uang|currency|curr\.?|ccy|valuta)$/]],
+      ['berlaku','Tgl Berlaku',0,[/berlaku|effective|valid/, /^(tanggal|tgl|date)$/]]] },
+  K: { label:'Kategori', rpc:'replace_category_map', meta:'category_meta',
+    fields:[['kode','Part Number (per part)',0,[RX_KODE]],
+      ['asal','Kategori Asal (Accurate)',0,[/^(kategori ?(asal|lama|accurate|awal)|nama kategori( barang)?|kategori barang|original category|old category)$/]],
+      ['kat','Kategori (baru)',1,[/^(kategori( baru| utama| induk)?|category|main category|new category)$/]],
+      ['sub','Sub-Kategori',0,[/^(sub[ -]?kategori|sub[ -]?category)$/]]] }
+};
+const normKat = s => String(s ?? '').trim().toUpperCase().replace(/\s+/g, ' ');
+const lowH = r => (r || []).map(c => String(c ?? '').toLowerCase().replace(/\s+/g, ' ').trim());
+function detectCols(head, fields){
+  const used = new Set(), map = {};
+  fields.forEach(([k, , , res, ex]) => { map[k] = -1;
+    for (const re of res){ const i = head.findIndex((h, j) => !used.has(j) && h && re.test(h) && !(ex && ex.test(h))); if (i >= 0){ map[k] = i; used.add(i); break; } } });
+  return map;
+}
+function findHead(rows, fields){
+  let best = -1, score = 0;
+  rows.slice(0, 40).forEach((r, i) => { const m = detectCols(lowH(r), fields), sc = fields.reduce((a, f) => a + (m[f[0]] >= 0 ? (f[2] ? 3 : 1) : 0), 0); if (sc > score){ best = i; score = sc; } });
+  return best >= 0 ? best : Math.max(0, rows.findIndex(r => (r || []).filter(c => String(c ?? '').trim()).length >= 2));
+}
+const toNumID = v => {
+  if (typeof v === 'number') return v;
+  let s = String(v ?? '').replace(/[^\d.,-]/g, ''); if (!s || s === '-') return NaN;
+  if (s.includes(',') && s.includes('.')) s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+  else if (s.includes(',')) s = /,\d{1,2}$/.test(s) ? s.replace(',', '.') : s.replace(/,/g, '');
+  else if (/\.\d{3}(\.|$)/.test(s) && !/\.\d{1,2}$/.test(s)) s = s.replace(/\./g, '');
+  return parseFloat(s);
+};
+// cocokkan dengan data stok terbaru (untuk pratinjau)
+let mStock = null;
+async function masterStock(){
+  if (mStock) return mStock;
+  await loadUploads(); const seen = {}, ids = uploads.filter(u => !seen[u.gudang] && (seen[u.gudang] = 1)).map(u => u.id), kode = new Set(), kat = new Set();
+  for (const id of ids) (await fetchAll(() => sb.from('stock_rows').select('id,kode,kategori').eq('upload_id', id).order('id'))).forEach(r => { kode.add(normKode(r.kode)); if (r.kategori) kat.add(normKat(r.kategori)); });
+  return mStock = { kode, kat };
+}
+const mKind = k => k === 'P' ? 'pricelist' : 'kategori';
+function buildMaster(k, S, hi, map){
+  const rows = S.rows, cell = (r, f) => map[f] >= 0 ? String(cellTxt(r[map[f]])).trim() : '';
+  const out = new Map(), first = new Map(), issues = []; let fileRows = 0;
+  for (let i = hi + 1; i < rows.length; i++){
+    const r = rows[i]; if (!r || !r.some(c => String(c ?? '').trim())) continue;
+    if (k === 'P'){
+      const kode = cell(r, 'kode'); if (!kode) continue; fileRows++;
+      const hv = r[map.harga], h = typeof hv === 'number' ? hv : toNumID(hv);
+      if (!isFinite(h)){ issues.push({ row:i, col:map.harga, colName:'Harga Jual', val:hv, why:'harga kosong atau bukan angka, baris dilewati' }); continue; }
+      if (h < 0) issues.push({ row:i, col:map.harga, colName:'Harga Jual', val:hv, why:'harga negatif (tetap disimpan, mohon dicek)' });
+      const key = normKode(kode);
+      if (out.has(key)) issues.push({ row:i, col:map.kode, colName:'Part Number', val:kode, why:`part number ganda dengan baris ${rowNo(S, first.get(key))}; yang dipakai baris ini` });
+      out.set(key, { kode_norm:key, kode, nama:cell(r, 'nama') || null, harga:h, satuan:cell(r, 'satuan') || null, mata_uang:cell(r, 'mata_uang') || null, berlaku: map.berlaku >= 0 ? toYMD(r[map.berlaku]) : null });
+      first.set(key, i);
+    } else {
+      const kode = cell(r, 'kode'), asal = cell(r, 'asal'), kat = cell(r, 'kat'); if (!kode && !asal) continue; fileRows++;
+      if (!kat){ issues.push({ row:i, col:map.kat, colName:'Kategori', val:'', why:'Kategori kosong, baris dilewati' }); continue; }
+      const o = kode ? { key_type:'part', key_norm:normKode(kode), key_text:kode } : { key_type:'kategori', key_norm:normKat(asal), key_text:asal };
+      const id = o.key_type + ':' + o.key_norm;
+      if (out.has(id)) issues.push({ row:i, col: kode ? map.kode : map.asal, colName: kode ? 'Part Number' : 'Kategori Asal', val:o.key_text, why:`kunci ganda dengan baris ${rowNo(S, first.get(id))}; yang dipakai baris ini` });
+      out.set(id, { ...o, kategori:kat, sub_kategori:cell(r, 'sub') || null }); first.set(id, i);
+    }
+  }
+  return { out:[...out.values()], rowOf:first, fileRows, issues };
+}
+const mState = {};
+function viewMaster(){
+  mStock = null;
+  const card = (k, title, desc) => `<div class="card"><h3 style="margin:0 0 4px">${title}</h3><div class="meta">${desc}</div>${fmtDetails(mKind(k))}<div id="mm${k}" style="margin-top:10px"></div>
+    <div class="drop" id="dz${k}"><input type="file" id="fl${k}" accept=".xlsx,.xls,.csv" style="display:none"><button class="p" id="pk${k}">Pilih file ${MASTER[k].label}</button><div style="margin-top:8px">atau seret file ke sini (.xlsx / .xls / .csv, sheet pertama)</div></div><div id="pv${k}"></div></div>`;
+  $$('#mn').innerHTML = card('P', 'Unggah Pricelist (Harga Jual)', 'Satu baris per part number. Kolom wajib: <b>Part Number</b> dan <b>Harga Jual</b>; opsional: Nama, Satuan, Mata Uang, Tanggal Berlaku. Judul kolom dikenali otomatis dan bisa diubah di pratinjau. Setiap unggahan <b>menggantikan</b> pricelist sebelumnya. Harga tampil di menu <b>Penjualan</b>.')
+    + card('K', 'Unggah Kategori &amp; Sub-Kategori', 'Perampingan kategori. Isi kolom <b>Kategori</b> dan <b>Sub-Kategori</b>, ditambah salah satu kunci: <b>Part Number</b> (berlaku untuk part itu saja) atau <b>Kategori Asal (Accurate)</b> (berlaku untuk semua part dalam kategori Accurate tersebut). Keduanya boleh dicampur dalam satu file; per part lebih diutamakan. Setiap unggahan <b>menggantikan</b> pemetaan sebelumnya.');
+  ['P','K'].forEach(k => {
+    $$('#pk' + k).onclick = () => $$('#fl' + k).click(); $$('#fl' + k).onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) readMaster(k, f); };
+    const dz = $$('#dz' + k); dz.ondragover = e => e.preventDefault(); dz.ondrop = e => { e.preventDefault(); if (e.dataTransfer.files[0]) readMaster(k, e.dataTransfer.files[0]); };
+    sb.from(MASTER[k].meta).select('*').maybeSingle().then(r => { const el = $$('#mm' + k); if (!el) return;
+      el.innerHTML = r.error ? `<div class="card ${needSql(r.error) ? 'wr' : 'txbad'}" style="margin:0">${needSql(r.error) ? 'Tabel belum dibuat di database. Admin perlu menjalankan file SQL migrasi <b>migrations/2026-11-26-pricelist-kategori.sql</b> di Supabase (SQL Editor).' : escH(r.error.message)}</div>`
+        : r.data ? masterMetaHTML(k, r.data) : '<div class="meta">Belum ada data.</div>'; });
+  });
+}
+const masterMetaHTML = (k, d) => `<div class="card ok" style="background:#eef8f1;margin:0">Data saat ini: <b>${escH(d.file)}</b> &middot; diunggah ${fmtDT(d.synced_at)} oleh ${escH(uname(d.synced_by))} &middot; ${num(d.items)} baris${k === 'K' && d.rows_part != null ? ` (${num(d.rows_part)} per part, ${num(d.rows_kategori)} per kategori asal)` : ''}</div>`;
+async function readMaster(k, file){
+  const pv = $$('#pv' + k); pv.innerHTML = '<div class="meta" style="margin-top:12px">Membaca file...</div>'; let S = null;
+  try { S = await readSheet(file, { dates:true }); const hi = findHead(S.rows, MASTER[k].fields);
+    mState[k] = { file:file.name, S, hi, map: detectCols(lowH(S.rows[hi]), MASTER[k].fields) }; await previewMaster(k); }
+  catch(e){ pv.innerHTML = upFailHTML(mKind(k), e, S); }
+}
+async function previewMaster(k){
+  const M = mState[k], S = M.S, D = MASTER[k], kind = mKind(k), pv = $$('#pv' + k);
+  const head = (S.rows[M.hi] || []).map((h, i) => `${colL(S.c0 + i)}: ${String(h ?? '').trim() || '(tanpa judul)'}`);
+  const miss = D.fields.filter(f => f[2] && M.map[f[0]] < 0).map(f => f[1]);
+  if (k === 'K' && M.map.kode < 0 && M.map.asal < 0) miss.push('Part Number atau Kategori Asal');
+  const mapUI = `<h4 style="margin:16px 0 8px">Pratinjau: ${escH(M.file)} (belum disimpan)</h4>
+  <div class="map"><label>Baris judul ke-<input type="number" id="mh${k}" min="${rowNo(S, 0)}" max="${rowNo(S, S.rows.length - 1)}" value="${rowNo(S, M.hi)}"></label>
+  ${D.fields.map(f => `<label>${f[1]}${f[2] ? ' *' : ''}<select data-mf="${f[0]}"><option value="-1">${f[2] ? '(pilih kolom)' : '(tidak ada)'}</option>${head.map((h, i) => `<option value="${i}" ${M.map[f[0]] === i ? 'selected' : ''}>${escH(h)}</option>`).join('')}</select></label>`).join('')}</div>`;
+  const wire = () => {
+    $$('#mh' + k).onchange = e => { const v = Math.min(Math.max(0, (+e.target.value || 1) - S.r0 - 1), S.rows.length - 1); M.hi = v; M.map = detectCols(lowH(S.rows[M.hi]), D.fields); previewMaster(k); };
+    pv.querySelectorAll('[data-mf]').forEach(s => s.onchange = () => { M.map[s.dataset.mf] = +s.value; previewMaster(k); });
+  };
+  if (miss.length){
+    pv.innerHTML = mapUI + upFailHTML(kind, upErr(`Kolom wajib belum ditemukan: ${miss.join(', ')}.`, { where:`Baris judul kolom (baris ${rowNo(S, M.hi)})`, row:M.hi,
+      hint:'Pilih kolomnya pada pilihan di atas, ubah nomor "Baris judul ke-", atau sesuaikan judul kolom di file dengan contoh format di bawah.' }), S);
+    return wire();
+  }
+  const R = buildMaster(k, S, M.hi, M.map);
+  if (!R.out.length){
+    pv.innerHTML = mapUI + upFailHTML(kind, upErr('Tidak ada baris yang bisa disimpan.', { where:`Mulai baris ${rowNo(S, M.hi + 1)}`, row: R.issues.length ? R.issues[0].row : M.hi, col: R.issues.length ? R.issues[0].col : undefined, issues:R.issues,
+      hint: k === 'P' ? 'Pastikan kolom Part Number dan Harga Jual terisi angka, dan pilihan kolom di atas sudah benar.' : 'Pastikan kolom Kategori terisi dan ada Part Number atau Kategori Asal.' }), S);
+    return wire();
+  }
+  let match = '';
+  try { const st = await masterStock();
+    if (k === 'P'){ const n = R.out.filter(x => st.kode.has(x.kode_norm)).length; match = `${num(n)} dari ${num(R.out.length)} part cocok dengan data stok (${num(st.kode.size)} part di stok).`; }
+    else { const p = R.out.filter(x => x.key_type === 'part'), c = R.out.filter(x => x.key_type === 'kategori'), cov = [...st.kat].filter(x => c.some(y => y.key_norm === x)).length;
+      match = `${num(p.length)} baris per part (${num(p.filter(x => st.kode.has(x.key_norm)).length)} cocok dengan stok) · ${num(c.length)} baris per kategori asal (menutup ${num(cov)} dari ${num(st.kat.size)} kategori Accurate di stok).`; }
+  } catch(e){ match = ''; }
+  pv.innerHTML = mapUI + `<div class="cards"><div class="card kpi"><span>Baris data di file</span><b>${num(R.fileRows)}</b></div><div class="card kpi"><span>Siap disimpan</span><b>${num(R.out.length)}</b>${R.issues.length ? `<span>${num(R.issues.length)} catatan, lihat di bawah</span>` : ''}</div>
+  ${k === 'P' ? `<div class="card kpi"><span>Rentang harga</span><b style="font-size:16px">${numP(Math.min(...R.out.map(x => x.harga)))} &ndash; ${numP(Math.max(...R.out.map(x => x.harga)))}</b></div>`
+    : `<div class="card kpi"><span>Kategori / Sub-Kategori unik</span><b>${num(new Set(R.out.map(x => x.kategori)).size)} / ${num(new Set(R.out.map(x => x.kategori + '|' + (x.sub_kategori || ''))).size)}</b></div>`}</div>
+  ${match ? `<div class="card">${escH(match)}</div>` : ''}${issuesNote(S, R.issues, 'catatan pada baris file')}
+  <div class="tw"><table><thead><tr><th>Baris</th>${k === 'P' ? '<th>Part Number</th><th>Nama</th><th class="n">Harga Jual</th><th>Satuan</th><th>Mata Uang</th><th>Berlaku</th>' : '<th>Berlaku untuk</th><th>Kunci</th><th>Kategori</th><th>Sub-Kategori</th>'}</tr></thead><tbody>
+  ${R.out.slice(0, 8).map(x => `<tr><td class="meta">${rowNo(S, R.rowOf.get(k === 'P' ? x.kode_norm : x.key_type + ':' + x.key_norm))}</td>` + (k === 'P' ? `<td>${escH(x.kode)}</td><td>${escH(x.nama)}</td><td class="n">${numP(x.harga)}</td><td>${escH(x.satuan || '-')}</td><td>${escH(x.mata_uang || '-')}</td><td>${dfmt(x.berlaku)}</td></tr>`
+    : `<td>${x.key_type === 'part' ? 'Part Number' : 'Kategori Accurate'}</td><td>${escH(x.key_text)}</td><td>${escH(x.kategori)}</td><td>${escH(x.sub_kategori || '-')}</td></tr>`)).join('')}</tbody></table></div>
+  <div style="margin-top:14px"><button class="p" id="sv${k}">Simpan ke database (ganti data lama)</button> <button id="cn${k}">Batal</button></div><div class="prog hide" id="pg${k}"><i></i></div><div id="ps${k}" class="meta" style="margin-top:6px"></div><div id="res${k}"></div>`;
+  wire();
+  $$('#cn' + k).onclick = () => { pv.innerHTML = ''; }; $$('#sv' + k).onclick = () => saveMaster(k, R);
+}
+async function saveMaster(k, R){
+  const D = MASTER[k], M = mState[k], bar = $$('#pg' + k + ' i'), st = $$('#ps' + k), CH = 5000; let where = '', done = 0;
+  $$('#sv' + k).disabled = true; $$('#cn' + k).disabled = true; $$('#pg' + k).classList.remove('hide'); $$('#res' + k).innerHTML = '';
+  const meta = { id:1, file:M.file, synced_at:new Date().toISOString(), items:R.out.length, synced_by:me.id };
+  if (k === 'K'){ meta.rows_part = R.out.filter(x => x.key_type === 'part').length; meta.rows_kategori = R.out.length - meta.rows_part; }
+  try {
+    for (let i = 0; i < R.out.length; i += CH){
+      const e2 = Math.min(i + CH, R.out.length);
+      where = R.out.length > CH ? `Bagian ${i / CH + 1} dari ${Math.ceil(R.out.length / CH)}: baris ke-${num(i + 1)} s/d ${num(e2)}` : `Menyimpan ${num(R.out.length)} baris (sekali kirim)`;
+      const r = await sb.rpc(D.rpc, { p_reset: i === 0, p_rows: R.out.slice(i, e2) }); if (r.error) throw r.error;
+      done = e2; bar.style.width = (e2 / R.out.length * 100) + '%'; st.textContent = `Menyimpan ${num(e2)} / ${num(R.out.length)} baris...`;
+    }
+    where = `Langkah akhir: mencatat info file (${D.meta})`;
+    const m = await sb.from(D.meta).upsert(meta); if (m.error) throw m.error;
+  } catch(err){
+    const state = done === 0 ? `${D.label} lama masih utuh (belum ada yang diganti).` : done < R.out.length ? `Data di server baru berisi ${num(done)} dari ${num(R.out.length)} baris. Unggah ulang file ini agar lengkap.` : 'Data sudah tersimpan lengkap, hanya info nama file/tanggal yang belum diperbarui.';
+    st.textContent = ''; $$('#res' + k).innerHTML = saveFailHTML({ where, err, state }); $$('#sv' + k).disabled = false; $$('#cn' + k).disabled = false; return;
+  }
+  priceLoaded = false; auxLoaded = false; st.textContent = 'Memeriksa hasil di server...';
+  const el = $$('#mm' + k); if (el) el.innerHTML = masterMetaHTML(k, meta);
+  const pv = $$('#pv' + k);
+  try {
+    if (k === 'P'){
+      const [n, s] = await Promise.all([srvCount('pricelist'), sb.from('pricelist').select('kode,nama,harga,satuan,mata_uang,berlaku').order('kode_norm').limit(10)]);
+      pv.innerHTML = doneHTML({ ok: n === R.out.length, title:M.file, kpis:[['Part di server / di file', ...cocok(n, R.out.length)], ['Baris dilewati', num(R.issues.filter(x => /dilewati/.test(x.why)).length)]],
+        note:'10 baris pertama pricelist (data dari server):', head:[['Part Number'],['Nama'],['Harga Jual','n'],['Satuan'],['Mata Uang'],['Berlaku']],
+        rows:(s.data || []).map(x => [`<b>${escH(x.kode)}</b>`, escH(x.nama || '-'), numP(x.harga), escH(x.satuan || '-'), escH(x.mata_uang || 'Rp'), dfmt(x.berlaku)]),
+        actions:`<div style="margin-top:12px;display:flex;gap:8px"><button class="p" data-go="jual">Lihat di Penjualan</button><button id="cn2${k}">Tutup</button></div>` });
+    } else {
+      const [n, np, s] = await Promise.all([srvCount('category_map'), srvCount('category_map', q => q.eq('key_type', 'part')), sb.from('category_map').select('*').order('key_norm').limit(10)]);
+      pv.innerHTML = doneHTML({ ok: n === R.out.length, title:M.file, kpis:[['Baris di server / di file', ...cocok(n, R.out.length)], ['Per Part Number', num(np)], ['Per Kategori Asal', num(n - np)]],
+        note:'10 baris pertama pemetaan (data dari server):', head:[['Berlaku untuk'],['Kunci'],['Kategori'],['Sub-Kategori']],
+        rows:(s.data || []).map(x => [x.key_type === 'part' ? 'Part Number' : 'Kategori Accurate', `<b>${escH(x.key_text || x.key_norm)}</b>`, escH(x.kategori), escH(x.sub_kategori || '-')]),
+        actions:`<div style="margin-top:12px;display:flex;gap:8px"><button class="p" data-go="stok">Lihat di Stok &amp; Aging</button><button id="cn2${k}">Tutup</button></div>` });
+    }
+  } catch(e){ pv.innerHTML = `<div class="card wr" style="margin-top:12px"><b>${D.label} tersimpan</b>, tetapi pratinjau hasil gagal dibaca dari server: ${escH(explainErr(e))}<div style="margin-top:10px"><button id="cn2${k}">Tutup</button></div></div>`; }
+  $$('#cn2' + k).onclick = () => { pv.innerHTML = ''; };
 }
 
 /* ===================== 4) PENGGUNA (admin) ===================== */
@@ -1456,17 +2134,236 @@ async function viewUsers(){
   });
 }
 
-/* ===================== 5) CADANGAN DATA (admin) ===================== */
-const BK_TABLES = [['followup_items','Item tracker','id'],['followup_logs','Catatan follow-up','id'],['requesters','Daftar requester','name'],['stock_qty','Database stok Accurate','kode_norm'],['stock_uploads','Riwayat unggahan Aging','id'],['sales_summary','Ringkasan penjualan per part','kode_norm'],['part_flags','Tanda Dead Stock manual','kode_norm'],['stock_rows','Baris Aging (semua gudang)','id'],['profiles','Pengguna (peran &amp; gudang)','id'],['audit_log','Jejak audit','id']];
+/* ===================== 5) CADANGAN DATA (admin): Backup = Excel, Report = PDF ===================== */
+// [nama tabel, keterangan, kolom urutan]
+const BK_TABLES = [['followup_items','Item tracker','id'],['followup_logs','Catatan follow-up','id'],['requesters','Daftar requester','name'],['stock_qty','Database stok Accurate','kode_norm'],['stock_uploads','Riwayat unggahan Aging','id'],['sales_summary','Ringkasan penjualan per part','kode_norm'],['part_flags','Tanda Dead Stock manual','kode_norm'],['pricelist','Pricelist / harga jual','kode_norm'],['category_map','Pemetaan Kategori & Sub-Kategori','key_norm'],['stock_rows','Baris Aging (semua gudang)','id'],['profiles','Pengguna (peran & gudang)','id'],['audit_log','Jejak audit','id']];
+const bkFetch = (t, o) => fetchAll(() => sb.from(t).select('*').order(o));
+const uname = id => id ? (names[id] || '(pengguna lain)') : '-';
+const COMPANY = { name:'PT SEJAHTERA TRIDAYA PRIMA',
+  addr:['Plaza Aminta Lantai 2, Suite 202 Jl. Let. Jend. TB. Simatupang Kav. 10, Kel. Pondok Pinang, Kec. Kebayoran Lama, Jakarta Selatan 12310',
+        'Email: info@sejahtera-eng.com | Website: www.stp-pumps.com | Telp: 021-7511422, Fax: 021-7511421'] };
+
+/* ---------- BACKUP (Excel .xlsx): data mentah lengkap, semua kolom ---------- */
+const XL_MAX = 32000;   // batas isi satu sel Excel (32.767 karakter)
+function bkSheet(rows){
+  let cut = 0;
+  const out = rows.map(r => { const o = {};
+    for (const [k, v] of Object.entries(r)){
+      let x = v !== null && typeof v === 'object' ? JSON.stringify(v) : v;
+      if (typeof x === 'string' && x.length > XL_MAX){ x = x.slice(0, XL_MAX) + '...[terpotong]'; cut++; }
+      o[k] = x ?? '';
+    }
+    return o; });
+  if (!out.length) return { ws: XLSX.utils.aoa_to_sheet([['(tabel kosong: belum ada data)']]), cut };
+  const ws = XLSX.utils.json_to_sheet(out), keys = Object.keys(out[0]);
+  ws['!cols'] = keys.map(k => ({ wch: Math.min(50, Math.max(k.length, ...out.slice(0, 300).map(r => String(r[k]).length)) + 2) }));
+  ws['!autofilter'] = { ref: ws['!ref'] };
+  return { ws, cut };
+}
+function bkInfoSheet(list){
+  return XLSX.utils.aoa_to_sheet([['Aplikasi',VER_TXT],['Perusahaan',COMPANY.name],['Jenis','Backup data mentah (semua kolom)'],['Dibuat',fmtDT(new Date())],['Oleh',`${me.name} (${me.email})`],[],
+    ['Tabel','Keterangan','Jumlah baris'], ...list.map(x => [x.t, x.d, x.n])]);
+}
+async function backupExcel(tables, onStep){
+  const wb = XLSX.utils.book_new(), info = [], sheets = []; let cut = 0;
+  for (const [t, d0, o] of tables){
+    onStep && onStep(`membaca ${t}...`);
+    let rows, d = d0; try { rows = await bkFetch(t, o); } catch(e){ if (!needSql(e)) throw e; rows = []; d += ' (tabel belum dibuat)'; }
+    const s = bkSheet(rows);
+    cut += s.cut; info.push({ t, d, n: rows.length }); sheets.push([s.ws, t]);
+  }
+  XLSX.utils.book_append_sheet(wb, bkInfoSheet(info), 'Info');
+  sheets.forEach(([ws, t]) => XLSX.utils.book_append_sheet(wb, ws, t.slice(0, 31)));
+  const name = tables.length > 1 ? `stp-backup-lengkap-${dayKey(new Date())}.xlsx` : `stp-backup-${tables[0][0]}-${dayKey(new Date())}.xlsx`;
+  XLSX.writeFile(wb, name);
+  return { rows: info.reduce((a, x) => a + x.n, 0), cut };
+}
+
+/* ---------- REPORT (PDF): laporan rapi berkop surat ---------- */
+let pdfLib = null;
+function loadPdfLib(){
+  if (pdfLib) return pdfLib;
+  const add = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('gagal memuat ' + src)); document.head.appendChild(s); });
+  pdfLib = add('lib/jspdf.umd.min.js').then(() => add('lib/jspdf.plugin.autotable.min.js')).catch(e => { pdfLib = null; throw e; });
+  return pdfLib;
+}
+const imgData = src => new Promise(ok => {
+  const im = new Image();
+  im.onload = () => { const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0);
+    ok({ d: c.toDataURL('image/jpeg', 0.92), w: im.naturalWidth, h: im.naturalHeight }); };
+  im.onerror = () => ok(null); im.src = src;
+});
+// font standar PDF hanya mengenal huruf Latin; karakter lain diganti agar tidak jadi simbol aneh
+const pdfTxt = s => String(s ?? '').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-')
+  .replace(/…/g, '...').replace(/→/g, '->').replace(/[^\x09\x0A\x0D\x20-\x7E\xA0-\xFF]/g, '?');
+const yaT = v => v ? 'Ya' : '';
+const cut = (s, n) => { s = String(s ?? ''); return s.length > n ? s.slice(0, n - 3) + '...' : s; };
+const dfmt = v => v ? fmtD(v) : '-';
+
+// Ringkasan perubahan satu baris audit
+function auditText(a){
+  const skip = new Set(['updated_at','created_at']);
+  const show = v => cut(v !== null && typeof v === 'object' ? JSON.stringify(v) : (v ?? '-'), 60);
+  if (a.action === 'UPDATE' && a.old_data && a.new_data){
+    const ch = Object.keys(a.new_data).filter(k => !skip.has(k) && JSON.stringify(a.old_data[k]) !== JSON.stringify(a.new_data[k]));
+    return ch.length ? ch.map(k => `${k}: ${show(a.old_data[k])} -> ${show(a.new_data[k])}`).join('; ') : '(tanpa perubahan isi)';
+  }
+  const d = a.new_data || a.old_data || {};
+  const key = ['part','msr','status','log_date','note','gudang','as_of','filename','rows_saved'].filter(k => d[k] !== undefined && d[k] !== null && d[k] !== '');
+  return (a.action === 'DELETE' ? 'Dihapus: ' : 'Data baru: ') + key.map(k => `${k}=${show(d[k])}`).join('; ');
+}
+
+// Definisi laporan per tabel: judul, kolom, baris (data sudah dibaca dari server)
+const REPORTS = {
+  followup_items: { title:'Daftar Item Follow-up Sparepart', right:[6,9],
+    build: r => ({ head:['No','Part No','Deskripsi','MSR','Vendor','Requester','Qty','No PO','Status','Diterima','Urgent','FU Berikutnya','Diinput'],
+      body: r.map((x, i) => [i + 1, x.part, x.descr, x.msr, x.vendor, (x.reqs || []).join(', '), num(x.qty), x.po || '-', x.status, num(x.rcv), yaT(x.urgent), dfmt(x.next_fu), fmtD(x.created_at) + '\n' + uname(x.created_by)]) }) },
+  followup_logs: { title:'Catatan Follow-up ke Procurement', right:[4], extra: async () => bkFetch('followup_items', 'id'),
+    build: (r, items) => { const it = new Map((items || []).map(x => [x.id, x]));
+      const s = [...r].sort((a, b) => (it.get(a.item_id)?.part || '').localeCompare(it.get(b.item_id)?.part || '', 'id', { numeric:true }) || a.item_id - b.item_id || String(a.log_date).localeCompare(String(b.log_date)) || a.id - b.id);
+      return { head:['Part No','MSR','Tgl FU','Status','Qty Diterima','No PO','FU Berikutnya','Catatan','Dicatat oleh'],
+        body: s.map(x => [it.get(x.item_id)?.part || '#' + x.item_id, it.get(x.item_id)?.msr || '', dfmt(x.log_date), x.status, num(x.rcv), x.po || '-', dfmt(x.next_fu), x.note + (x.imported ? ' (diimpor)' : ''), uname(x.created_by) + '\n' + fmtDT(x.created_at)]) }; } },
+  requesters: { title:'Daftar Requester',
+    build: r => ({ head:['No','Nama Requester','Ditambahkan'], body: r.map((x, i) => [i + 1, x.name, fmtDT(x.created_at)]) }) },
+  stock_qty: { title:'Database Stok Accurate (Kuantitas per Gudang)',
+    build: r => { const wh = [...new Set(r.flatMap(x => Object.keys(x.wh || {})))].sort();
+      return { head:['No','Kode Barang','Nama Barang','Total', ...wh.map(g => 'Gd ' + g)], rightFrom:3,
+        body: r.map((x, i) => [i + 1, x.kode, x.nama, num(x.total), ...wh.map(g => num((x.wh || {})[g]))]) }; } },
+  stock_uploads: { title:'Riwayat Unggahan Aging per Gudang', right:[3,4,5,6],
+    build: r => ({ head:['Gudang','Per Tanggal','Nama File','Baris File','Baris Disimpan','Total Stok','Total Nilai','Tanpa Nilai','Diunggah oleh'],
+      body: [...r].sort((a, b) => String(b.as_of).localeCompare(String(a.as_of)) || a.gudang.localeCompare(b.gudang))
+        .map(x => [x.gudang, dfmt(x.as_of), x.filename, num(x.rows_file), num(x.rows_saved), num(x.total_stok), x.tanpa_nilai ? '-' : rp(x.total_nilai), yaT(x.tanpa_nilai), uname(x.uploaded_by) + '\n' + fmtDT(x.created_at)]) }) },
+  sales_summary: { title:'Ringkasan Penjualan per Part', right:[4,5],
+    build: r => ({ head:['No','Kode Barang','Nama Barang','Transaksi Terakhir','Jml Transaksi','Qty Total'],
+      body: [...r].sort((a, b) => String(b.last_date).localeCompare(String(a.last_date))).map((x, i) => [i + 1, x.kode, x.nama, dfmt(x.last_date), num(x.n_tx), num(x.qty_total)]) }) },
+  part_flags: { title:'Daftar Part Ditandai Dead Stock (Manual)',
+    build: r => ({ head:['No','Kode Barang','Dead Stock','Catatan','Diubah oleh','Waktu'],
+      body: r.map((x, i) => [i + 1, x.kode_norm, yaT(x.dead_stock), x.note || '-', uname(x.updated_by), fmtDT(x.updated_at)]) }) },
+  stock_rows: { title:'Stok & Umur Persediaan (data terbaru tiap gudang)', right:[5,6,7,8,9,10,11,12], note:'PDF memuat data terbaru tiap gudang; riwayat lengkap ada di Backup Excel.',
+    load: async () => { const up = ((await sb.from('stock_uploads').select('*').order('as_of', { ascending:false })).data || []).sort((x, y) => String(y.as_of).localeCompare(String(x.as_of)) || y.id - x.id);
+      const seen = {}, ids = up.filter(u => !seen[u.gudang] && (seen[u.gudang] = 1)).map(u => u.id), out = [];
+      for (const id of ids) out.push(...await fetchAll(() => sb.from('stock_rows').select('*').eq('upload_id', id).order('id')));
+      return out; },
+    build: r => { const s = r.filter(x => x.stok > 0).sort((a, b) => a.gudang.localeCompare(b.gudang) || b.nilai_total - a.nilai_total);
+      const sum = k => s.reduce((a, x) => a + (+x[k] || 0), 0);
+      return { head:['Gudang','Per Tgl','Kode','Nama Barang','Kategori','Stok','Nilai Satuan','Nilai Total','1-30','31-60','61-90','91-120','>120'],
+        body: s.map(x => [x.gudang, dfmt(x.as_of), x.kode, x.nama, x.kategori, num(x.stok), num(x.nilai_satuan), num(x.nilai_total), num(x.b1), num(x.b2), num(x.b3), num(x.b4), num(x.b5)]),
+        foot: [['', '', '', `TOTAL (${num(s.length)} part)`, '', num(sum('stok')), '', num(sum('nilai_total')), num(sum('b1')), num(sum('b2')), num(sum('b3')), num(sum('b4')), num(sum('b5'))]] }; } },
+  pricelist: { title:'Pricelist (Harga Jual)', right:[3],
+    build: r => ({ head:['No','Part Number','Nama / Deskripsi','Harga Jual','Mata Uang','Satuan','Berlaku'],
+      body: r.map((x, i) => [i + 1, x.kode, x.nama || '-', numP(x.harga), x.mata_uang || '-', x.satuan || '-', dfmt(x.berlaku)]) }) },
+  category_map: { title:'Pemetaan Kategori & Sub-Kategori',
+    build: r => ({ head:['No','Berlaku untuk','Kunci','Kategori','Sub-Kategori'],
+      body: [...r].sort((a, b) => a.kategori.localeCompare(b.kategori, 'id') || String(a.sub_kategori || '').localeCompare(String(b.sub_kategori || ''), 'id') || a.key_norm.localeCompare(b.key_norm))
+        .map((x, i) => [i + 1, x.key_type === 'part' ? 'Part Number' : 'Kategori Accurate', x.key_text || x.key_norm, x.kategori, x.sub_kategori || '-']) }) },
+  profiles: { title:'Daftar Pengguna, Peran & Akses Gudang',
+    build: r => ({ head:['No','Nama','Email','Peran','Gudang','Terdaftar'],
+      body: r.map((x, i) => [i + 1, x.full_name || '-', x.email, x.role, x.role === 'admin' ? 'Semua' : ((x.gudang || []).join(', ') || '-'), fmtDT(x.created_at)]) }) },
+  audit_log: { title:'Jejak Audit Perubahan Data', note:'Urutan terbaru di atas.',
+    build: r => ({ head:['Waktu','Tabel','ID','Aksi','Oleh','Perubahan'],
+      body: [...r].sort((a, b) => b.id - a.id).map(x => [fmtDT(x.changed_at), x.table_name, x.row_id, x.action, uname(x.changed_by), cut(auditText(x), 500)]) }) },
+};
+
+/* ---------- pembuat PDF bersama (kop surat, tabel, footer) ---------- */
+let kopImgs = null;
+async function pdfDoc(){ await loadPdfLib(); const { jsPDF } = window.jspdf; return new jsPDF({ orientation:'landscape', unit:'mm', format:'a4', compress:true }); }
+async function pdfKop(doc, title, sub){
+  kopImgs = kopImgs || await Promise.all(['img/logo.jpg','img/smk3.png','img/tuvsud.jpg','img/iso14001.png'].map(imgData));
+  const [logo, ...certs] = kopImgs, W = doc.internal.pageSize.getWidth(), M = 12;
+  let y = M, tx = M;
+  if (logo){ const w = 13 * logo.w / logo.h; doc.addImage(logo.d, 'JPEG', M, y, w, 13); tx = M + w + 4; }
+  doc.setTextColor(0); doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.text(COMPANY.name, tx, y + 4.5);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.text(COMPANY.addr, tx, y + 8.5);
+  let cx = W - M; certs.filter(Boolean).reverse().forEach(c => { const w = 11 * c.w / c.h; cx -= w; doc.addImage(c.d, 'JPEG', cx, y + 1, w, 11); cx -= 2; });
+  y += 16; doc.setDrawColor(0); doc.setLineWidth(0.6); doc.line(M, y, W - M, y); doc.setLineWidth(0.2); doc.line(M, y + 1, W - M, y + 1);
+  y += 7; doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.text(pdfTxt(title), M, y);
+  y += 4.5; doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(90);
+  const L = doc.splitTextToSize(pdfTxt(sub || ''), W - 2 * M); doc.text(L, M, y); y += (L.length - 1) * 3.4;
+  doc.setTextColor(0);
+  return y;
+}
+// tabel; hl = Set indeks baris yang disorot merah (mis. stok 0 / reorder). Mengembalikan posisi y di bawah tabel.
+function pdfGrid(doc, y, { head, body, foot, right = [], hl, fontSize = 7.5 }){
+  const M = 12, R = new Set(right);
+  doc.autoTable({
+    head:[head.map(pdfTxt)], body: body.length ? body.map(r => r.map(pdfTxt)) : [[{ content:'Belum ada data.', colSpan: head.length, styles:{ halign:'center', textColor:120 } }]],
+    foot: foot && body.length ? foot.map(r => r.map(pdfTxt)) : undefined,
+    startY: y, margin:{ left:M, right:M, top:M, bottom:14 }, theme:'grid',
+    styles:{ fontSize, cellPadding:1.4, overflow:'linebreak', valign:'top', lineColor:[217,223,231], lineWidth:0.1 },
+    headStyles:{ fillColor:[31,95,191], textColor:255, fontStyle:'bold', valign:'middle' },
+    footStyles:{ fillColor:[238,241,245], textColor:20, fontStyle:'bold' },
+    alternateRowStyles:{ fillColor:[247,249,252] }, columnStyles: Object.fromEntries([...R].map(k => [k, { halign:'right' }])),
+    didParseCell: c => {
+      if ((c.section === 'head' || c.section === 'foot') && R.has(c.column.index)) c.cell.styles.halign = 'right';
+      if (c.section === 'body' && hl && hl.has(c.row.index)) { c.cell.styles.fillColor = [253,232,230]; c.cell.styles.textColor = [120,20,10]; }
+    },
+    showHead:'everyPage', showFoot:'lastPage'
+  });
+  return doc.lastAutoTable.finalY;
+}
+function pdfFinish(doc, file){
+  const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 12, n = doc.getNumberOfPages(), now = new Date();
+  for (let p = 1; p <= n; p++){
+    doc.setPage(p); doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor(110);
+    doc.text(pdfTxt(`${VER_TXT} · ${COMPANY.name} · Dicetak ${fmtDT(now)} oleh ${me.name}`), M, H - 7);
+    doc.text(`Halaman ${p} dari ${n}`, W - M, H - 7, { align:'right' });
+  }
+  doc.save(file);
+}
+async function runPdf(btn, fn){
+  const t = btn.textContent; btn.disabled = true; btn.textContent = 'Menyusun PDF...';
+  try { await fn(); } catch(e){ alert('Gagal membuat PDF: ' + (e.message || e)); }
+  btn.disabled = false; btn.textContent = t;
+}
+const plainTxt = h => { const d = document.createElement('div'); d.innerHTML = h; return d.textContent.replace(/\s+/g, ' ').trim(); };
+const numP = n => n == null || n === '' ? '-' : Number(n).toLocaleString('id-ID', { maximumFractionDigits:2 });
+
+async function reportPdf(t, d, o, onStep){
+  const R = REPORTS[t];
+  onStep && onStep('membaca data...');
+  const [rows, extra] = await Promise.all([R.load ? R.load() : bkFetch(t, o), R.extra ? R.extra() : null]);
+  onStep && onStep('menyusun PDF...');
+  const { head, body, foot, rightFrom } = R.build(rows, extra);
+  const right = new Set(R.right || []); if (rightFrom != null) head.forEach((_, k) => { if (k >= rightFrom) right.add(k); });
+  const doc = await pdfDoc(), y = await pdfKop(doc, R.title, `${num(body.length)} baris · per ${fmtDT(new Date())}${R.note ? ' · ' + R.note : ''}`);
+  pdfGrid(doc, y + 3, { head, body, foot, right:[...right] });
+  pdfFinish(doc, `stp-report-${t}-${dayKey(new Date())}.pdf`);
+  return body.length;
+}
+
+/* ---------- tampilan tab ---------- */
 function viewBackup(){
-  $$('#mn').innerHTML = `<div class="card"><h3 style="margin:0 0 4px">Cadangan Data</h3><div class="meta">Unduh data sebagai file CSV (bisa dibuka di Excel). Lakukan <b>mingguan</b> dan simpan di folder bertanggal / drive perusahaan. File ini juga bahan untuk memindahkan data jika suatu saat pindah hosting. Untuk cadangan tracker yang bisa dipulihkan (format tracker lama), gunakan tombol <b>Backup / Restore</b> di halaman Follow-up Tracker.</div>
-  <div style="margin-top:12px;display:grid;gap:8px">${BK_TABLES.map(t=>`<div style="display:flex;gap:10px;align-items:center"><button class="bk" data-t="${t[0]}" data-o="${t[2]}">Unduh</button><span><b>${t[0]}</b> &middot; ${t[1]}</span><span class="meta" id="bk_${t[0]}"></span></div>`).join('')}</div></div>`;
-  document.querySelectorAll('.bk').forEach(b => b.onclick = async () => {
-    const t = b.dataset.t, st = $$('#bk_' + t); st.textContent = 'mengunduh...';
-    try { const rows = await fetchAll(() => sb.from(t).select('*').order(b.dataset.o));
-      const cols = rows.length ? Object.keys(rows[0]) : ['(kosong)'];
-      csvDownload(`stp-${t}-${dayKey(new Date())}.csv`, cols, rows.map(r => cols.map(c => typeof r[c] === 'object' && r[c] !== null ? JSON.stringify(r[c]) : r[c])));
-      st.textContent = num(rows.length) + ' baris'; } catch(e){ st.textContent = 'gagal: ' + e.message; }
+  $$('#mn').innerHTML = `<div class="card"><h3 style="margin:0 0 4px">Cadangan Data &amp; Laporan</h3>
+  <div class="meta"><b>Backup (Excel)</b>: data mentah lengkap, semua kolom, untuk arsip, pemulihan, atau pindah hosting. Lakukan <b>mingguan</b> dan simpan di folder bertanggal / drive perusahaan.<br>
+  <b>Report (PDF)</b>: laporan rapi berkop surat untuk dibaca, dicetak, atau dilampirkan.<br>
+  Untuk cadangan tracker yang bisa dipulihkan ke aplikasi, gunakan tombol <b>Backup / Restore</b> di halaman Follow-up Tracker.</div>
+  <div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="p" id="bkAll">Backup Semua Tabel (1 file Excel)</button><span class="meta" id="bkAllMsg"></span></div></div>
+  <div class="tw"><table style="min-width:820px"><thead><tr><th>Tabel</th><th>Isi</th><th class="n">Jumlah baris</th><th class="ctr">Backup</th><th class="ctr">Report</th><th>Status</th></tr></thead><tbody>
+  ${BK_TABLES.map(([t, d]) => `<tr><td><b>${t}</b></td><td>${escH(d)}${REPORTS[t].note && t === 'stock_rows' ? '<small class="meta" style="display:block">PDF: data terbaru tiap gudang</small>' : ''}</td><td class="n" id="cnt_${t}"><span class="meta">...</span></td>
+    <td class="ctr"><button data-x="xl" data-t="${t}">Excel</button></td><td class="ctr"><button data-x="pdf" data-t="${t}">PDF</button></td><td class="meta" id="bk_${t}"></td></tr>`).join('')}
+  </tbody></table></div>`;
+  // jumlah baris tiap tabel (tabel kosong langsung terlihat)
+  BK_TABLES.forEach(async ([t]) => {
+    const r = await sb.from(t).select('*', { count:'exact', head:true }), el = $$('#cnt_' + t); if (!el) return;
+    if (r.error){ el.innerHTML = needSql(r.error) ? '<span class="wr">tabel belum dibuat</span>' : '<span class="txbad">gagal</span>'; el.title = r.error.message; return; }
+    el.innerHTML = r.count ? num(r.count) : '<span class="wr">0 (kosong)</span>';
+  });
+  const busy = (b, on) => document.querySelectorAll('#mn button').forEach(x => x.disabled = on);
+  $$('#bkAll').onclick = async e => {
+    const st = $$('#bkAllMsg'); busy(e.target, true);
+    try { const r = await backupExcel(BK_TABLES, m => st.textContent = m);
+      st.innerHTML = `<span class="ok">Selesai: ${num(r.rows)} baris dari ${BK_TABLES.length} tabel.</span>${r.cut ? ` <span class="wr">${r.cut} sel terlalu panjang dipotong.</span>` : ''}`; }
+    catch(err){ st.innerHTML = '<span class="txbad">Gagal: ' + escH(err.message || err) + '</span>'; }
+    busy(e.target, false);
+  };
+  document.querySelectorAll('#mn [data-x]').forEach(b => b.onclick = async () => {
+    const t = b.dataset.t, def = BK_TABLES.find(x => x[0] === t), st = $$('#bk_' + t); busy(b, true);
+    try {
+      if (b.dataset.x === 'xl'){ const r = await backupExcel([def], m => st.textContent = m); st.innerHTML = `<span class="ok">Excel: ${num(r.rows)} baris</span>${r.rows ? '' : ' <span class="wr">(tabel kosong)</span>'}`; }
+      else { const n = await reportPdf(...def, m => st.textContent = m); st.innerHTML = `<span class="ok">PDF: ${num(n)} baris</span>${n ? '' : ' <span class="wr">(belum ada data)</span>'}`; }
+    } catch(err){ st.innerHTML = '<span class="txbad">Gagal: ' + escH(err.message || err) + '</span>'; }
+    busy(b, false);
   });
 }
 init();
